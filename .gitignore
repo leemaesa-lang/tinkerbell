@@ -11,3 +11,4 @@ dist/
 *.bak.*
 *.tar.gz
 *.zip
+db/data/
