@@ -1,0 +1,15 @@
+# 임시 HTTP 챌린지 설정입니다. DNS가 서버 IP를 가리킨 뒤 인증서 발급에만 사용하세요.
+# 인증서 발급 후 이 파일을 비활성화하고 tinkerbell-sites.conf.example을 적용합니다.
+server {
+    listen 80;
+    server_name tkb.ai.kr biz.tkb.ai.kr km.tkb.ai.kr;
+
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 404;
+    }
+}

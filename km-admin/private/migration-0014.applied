@@ -1,0 +1,6 @@
+migration=0014_financial_request_approvals
+database=tkb_staging
+instance_port=4306
+sha256=7f9b7405607eddc4ea0e1056a821353819f506975c287c44ab95d2bb0424d5ab
+tables=business_withdrawal_requests,consumer_refund_requests,consumer_refund_request_audit
+applied_utc=2026-11-15T18:22:04.626Z

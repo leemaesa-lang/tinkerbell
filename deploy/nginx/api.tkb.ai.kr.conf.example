@@ -1,0 +1,29 @@
+# Install/use after DNS points api.tkb.ai.kr to the WEB public IP and the TLS certificate exists.
+# Confirm the upstream private IP and port with the server provider before enabling this file.
+server {
+    listen 80;
+    server_name api.tkb.ai.kr;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name api.tkb.ai.kr;
+
+    ssl_certificate     /etc/letsencrypt/live/api.tkb.ai.kr/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.tkb.ai.kr/privkey.pem;
+
+    client_max_body_size 50m;
+
+    location / {
+        proxy_pass http://10.20.10.135:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+    }
+}

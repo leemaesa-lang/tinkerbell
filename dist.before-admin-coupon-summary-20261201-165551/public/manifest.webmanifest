@@ -1,0 +1,14 @@
+{
+  "name": "팅커벨 관리자 앱",
+  "short_name": "팅커벨 관리자",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    { "src": "/icons/tinkerbell-admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tinkerbell-admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,631 @@
+[
+  {
+    "name": "tkb-staging-api",
+    "cwd": "/home/staging/tkb-staging",
+    "exec_interpreter": "node",
+    "node_args": [
+      "--env-file=/home/staging/tkb-staging/config/staging.env"
+    ],
+    "env": {
+      "SHELL": "/bin/bash",
+      "PWD": "/home/staging/tkb-staging",
+      "LOGNAME": "staging",
+      "XDG_SESSION_TYPE": "tty",
+      "MOTD_SHOWN": "pam",
+      "HOME": "/home/staging",
+      "LANG": "en_US.UTF-8",
+      "SSH_CONNECTION": "56.10.99.249 47236 211.37.28.29 22",
+      "XDG_SESSION_CLASS": "user",
+      "USER": "staging",
+      "SHLVL": "1",
+      "XDG_SESSION_ID": "2856",
+      "XDG_RUNTIME_DIR": "/run/user/1004",
+      "SSH_CLIENT": "56.10.99.249 47236 22",
+      "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+      "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+      "OLDPWD": "/home/staging",
+      "_": "/usr/bin/pm2",
+      "PM2_USAGE": "CLI",
+      "PM2_JSON_PROCESSING": "true",
+      "PM2_HOME": "/home/staging/.pm2",
+      "tkb-staging-api": "{}",
+      "unique_id": "c28bf37c-c25d-44d5-83e1-bd55c708b825"
+    },
+    "max_memory_restart": 536870912,
+    "merge_logs": true,
+    "vizion": true,
+    "autostart": true,
+    "autorestart": true,
+    "watch": false,
+    "exec_mode": "fork_mode",
+    "instance_var": "NODE_APP_INSTANCE",
+    "pmx": true,
+    "automation": true,
+    "treekill": true,
+    "username": "staging",
+    "windowsHide": true,
+    "kill_retry_time": 100,
+    "namespace": "default",
+    "pm_exec_path": "/home/staging/tkb-staging/dist/index.js",
+    "pm_cwd": "/home/staging/tkb-staging",
+    "pm_out_log_path": "/home/staging/tkb-staging/logs/api.out.log",
+    "pm_err_log_path": "/home/staging/tkb-staging/logs/api.err.log",
+    "pm_pid_path": "/home/staging/.pm2/pids/tkb-staging-api-0.pid",
+    "km_link": false,
+    "vizion_running": false,
+    "NODE_APP_INSTANCE": 0,
+    "SHELL": "/bin/bash",
+    "PWD": "/home/staging/tkb-staging",
+    "LOGNAME": "staging",
+    "XDG_SESSION_TYPE": "tty",
+    "MOTD_SHOWN": "pam",
+    "HOME": "/home/staging",
+    "LANG": "en_US.UTF-8",
+    "SSH_CONNECTION": "56.10.99.249 47236 211.37.28.29 22",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "staging",
+    "SHLVL": "1",
+    "XDG_SESSION_ID": "2856",
+    "XDG_RUNTIME_DIR": "/run/user/1004",
+    "SSH_CLIENT": "56.10.99.249 47236 22",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+    "OLDPWD": "/home/staging",
+    "_": "/usr/bin/pm2",
+    "PM2_USAGE": "CLI",
+    "PM2_JSON_PROCESSING": "true",
+    "PM2_HOME": "/home/staging/.pm2",
+    "tkb-staging-api": "{}",
+    "unique_id": "c28bf37c-c25d-44d5-83e1-bd55c708b825",
+    "status": "online",
+    "pm_uptime": 1794496277000,
+    "axm_actions": [
+      {
+        "action_name": "km:heapdump",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:stop",
+        "action_type": "internal",
+        "arity": 1
+      },
+      {
+        "action_name": "km:heap:sampling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:heap:sampling:stop",
+        "action_type": "internal",
+        "arity": 1
+      }
+    ],
+    "axm_monitor": {
+      "Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/total",
+        "value": "46.33"
+      },
+      "Heap Usage": {
+        "historic": true,
+        "unit": "%",
+        "type": "internal/v8/heap/usage",
+        "value": 95.36
+      },
+      "Used Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/used",
+        "value": "44.18"
+      },
+      "Active requests": {
+        "historic": true,
+        "type": "internal/libuv/requests",
+        "value": 0
+      },
+      "Active handles": {
+        "historic": true,
+        "type": "internal/libuv/handles",
+        "value": 5
+      },
+      "Event Loop Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p50",
+        "value": "0.13"
+      },
+      "Event Loop Latency p95": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p95",
+        "value": "1.01"
+      },
+      "HTTP Mean Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/http/builtin/latency/p50",
+        "value": 2.5
+      },
+      "HTTP P95 Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/http/builtin/latency/p95",
+        "value": 30
+      },
+      "HTTP": {
+        "historic": true,
+        "unit": "req/min",
+        "type": "internal/http/builtin/reqs",
+        "value": 0.02
+      }
+    },
+    "axm_options": {
+      "error": true,
+      "heapdump": true,
+      "feature.profiler.heapsnapshot": false,
+      "feature.profiler.heapsampling": true,
+      "feature.profiler.cpu_js": true,
+      "latency": true,
+      "catchExceptions": true,
+      "profiling": true,
+      "metrics": {
+        "v8": true,
+        "network": false,
+        "eventLoop": true,
+        "runtime": true,
+        "http": true
+      },
+      "standalone": false,
+      "tracing": {
+        "enabled": false,
+        "outbound": false
+      },
+      "module_conf": {},
+      "apm": {
+        "type": "node",
+        "version": "8.0.0"
+      },
+      "module_name": "tkb-staging-api",
+      "module_version": "7.1.2"
+    },
+    "axm_dynamic": {},
+    "created_at": 1794496277000,
+    "restart_time": 0,
+    "unstable_restarts": 0,
+    "version": "1.0.0",
+    "node_version": "20.20.2"
+  },
+  {
+    "name": "tkb-staging-consumer",
+    "cwd": "/home/staging/tkb-staging",
+    "args": [
+      "--config",
+      "consumer/vite.config.ts",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "3011",
+      "--strictPort"
+    ],
+    "exec_interpreter": "node",
+    "node_args": [
+      "--env-file=/home/staging/tkb-staging/config/staging.env"
+    ],
+    "env": {
+      "SHELL": "/bin/bash",
+      "PWD": "/home/staging/tkb-staging",
+      "LOGNAME": "staging",
+      "XDG_SESSION_TYPE": "tty",
+      "MOTD_SHOWN": "pam",
+      "HOME": "/home/staging",
+      "LANG": "en_US.UTF-8",
+      "SSH_CONNECTION": "52.221.193.18 33328 211.37.28.29 22",
+      "XDG_SESSION_CLASS": "user",
+      "USER": "staging",
+      "SHLVL": "1",
+      "XDG_SESSION_ID": "2870",
+      "XDG_RUNTIME_DIR": "/run/user/1004",
+      "SSH_CLIENT": "52.221.193.18 33328 22",
+      "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+      "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+      "OLDPWD": "/home/staging",
+      "_": "/usr/bin/pm2",
+      "PM2_USAGE": "CLI",
+      "PM2_JSON_PROCESSING": "true",
+      "PM2_HOME": "/home/staging/.pm2",
+      "tkb-staging-consumer": "{}",
+      "unique_id": "a9f6bb46-7da7-49c0-8b16-ec3f845cf7fd"
+    },
+    "max_memory_restart": 536870912,
+    "merge_logs": true,
+    "vizion": true,
+    "autostart": true,
+    "autorestart": true,
+    "watch": false,
+    "exec_mode": "fork_mode",
+    "instance_var": "NODE_APP_INSTANCE",
+    "pmx": true,
+    "automation": true,
+    "treekill": true,
+    "username": "staging",
+    "windowsHide": true,
+    "kill_retry_time": 100,
+    "namespace": "default",
+    "pm_exec_path": "/home/staging/tkb-staging/node_modules/vite/bin/vite.js",
+    "pm_cwd": "/home/staging/tkb-staging",
+    "pm_out_log_path": "/home/staging/tkb-staging/logs/consumer.out.log",
+    "pm_err_log_path": "/home/staging/tkb-staging/logs/consumer.err.log",
+    "pm_pid_path": "/home/staging/.pm2/pids/tkb-staging-consumer-1.pid",
+    "km_link": false,
+    "vizion_running": false,
+    "NODE_APP_INSTANCE": 0,
+    "SHELL": "/bin/bash",
+    "PWD": "/home/staging/tkb-staging",
+    "LOGNAME": "staging",
+    "XDG_SESSION_TYPE": "tty",
+    "MOTD_SHOWN": "pam",
+    "HOME": "/home/staging",
+    "LANG": "en_US.UTF-8",
+    "SSH_CONNECTION": "52.221.193.18 33328 211.37.28.29 22",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "staging",
+    "SHLVL": "1",
+    "XDG_SESSION_ID": "2870",
+    "XDG_RUNTIME_DIR": "/run/user/1004",
+    "SSH_CLIENT": "52.221.193.18 33328 22",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+    "OLDPWD": "/home/staging",
+    "_": "/usr/bin/pm2",
+    "PM2_USAGE": "CLI",
+    "PM2_JSON_PROCESSING": "true",
+    "PM2_HOME": "/home/staging/.pm2",
+    "tkb-staging-consumer": "{}",
+    "unique_id": "a9f6bb46-7da7-49c0-8b16-ec3f845cf7fd",
+    "status": "online",
+    "pm_uptime": 1794496665102,
+    "axm_actions": [
+      {
+        "action_name": "km:heapdump",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:stop",
+        "action_type": "internal",
+        "arity": 1
+      },
+      {
+        "action_name": "km:heap:sampling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:heap:sampling:stop",
+        "action_type": "internal",
+        "arity": 1
+      }
+    ],
+    "axm_monitor": {
+      "Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/total",
+        "value": "27.09"
+      },
+      "Heap Usage": {
+        "historic": true,
+        "unit": "%",
+        "type": "internal/v8/heap/usage",
+        "value": 92.19
+      },
+      "Used Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/used",
+        "value": "24.97"
+      },
+      "Active requests": {
+        "historic": true,
+        "type": "internal/libuv/requests",
+        "value": 0
+      },
+      "Active handles": {
+        "historic": true,
+        "type": "internal/libuv/handles",
+        "value": 507
+      },
+      "Event Loop Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p50",
+        "value": "0.30"
+      },
+      "Event Loop Latency p95": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p95",
+        "value": "0.89"
+      },
+      "HTTPS Mean Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/https/builtin/latency/p50",
+        "value": 11
+      },
+      "HTTPS P95 Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/https/builtin/latency/p95",
+        "value": 11
+      },
+      "HTTPS": {
+        "historic": true,
+        "unit": "req/min",
+        "type": "internal/https/builtin/reqs",
+        "value": 0.01
+      }
+    },
+    "axm_options": {
+      "error": true,
+      "heapdump": true,
+      "feature.profiler.heapsnapshot": false,
+      "feature.profiler.heapsampling": true,
+      "feature.profiler.cpu_js": true,
+      "latency": true,
+      "catchExceptions": true,
+      "profiling": true,
+      "metrics": {
+        "v8": true,
+        "network": false,
+        "eventLoop": true,
+        "runtime": true,
+        "http": true
+      },
+      "standalone": false,
+      "tracing": {
+        "enabled": false,
+        "outbound": false
+      },
+      "module_conf": {},
+      "apm": {
+        "type": "node",
+        "version": "8.0.0"
+      },
+      "module_name": "tkb-staging-consumer",
+      "module_version": "7.1.2"
+    },
+    "axm_dynamic": {},
+    "created_at": 1794496664992,
+    "restart_time": 2,
+    "unstable_restarts": 0,
+    "version": "7.1.9",
+    "node_version": "20.20.2",
+    "exit_code": 0
+  },
+  {
+    "name": "tkb-staging-merchant",
+    "cwd": "/home/staging/tkb-staging",
+    "args": [
+      "--config",
+      "merchant/vite.config.ts",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "3017",
+      "--strictPort"
+    ],
+    "exec_interpreter": "node",
+    "node_args": [
+      "--env-file=/home/staging/tkb-staging/config/staging.env"
+    ],
+    "env": {
+      "SHELL": "/bin/bash",
+      "PWD": "/home/staging/tkb-staging",
+      "LOGNAME": "staging",
+      "XDG_SESSION_TYPE": "tty",
+      "MOTD_SHOWN": "pam",
+      "HOME": "/home/staging",
+      "LANG": "en_US.UTF-8",
+      "SSH_CONNECTION": "52.221.193.18 33328 211.37.28.29 22",
+      "XDG_SESSION_CLASS": "user",
+      "USER": "staging",
+      "SHLVL": "1",
+      "XDG_SESSION_ID": "2870",
+      "XDG_RUNTIME_DIR": "/run/user/1004",
+      "SSH_CLIENT": "52.221.193.18 33328 22",
+      "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+      "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+      "OLDPWD": "/home/staging",
+      "_": "/usr/bin/pm2",
+      "PM2_USAGE": "CLI",
+      "PM2_JSON_PROCESSING": "true",
+      "PM2_HOME": "/home/staging/.pm2",
+      "tkb-staging-merchant": "{}",
+      "unique_id": "f59af66e-0464-4a7f-8566-2ee1372b6817"
+    },
+    "max_memory_restart": 536870912,
+    "merge_logs": true,
+    "vizion": true,
+    "autostart": true,
+    "autorestart": true,
+    "watch": false,
+    "exec_mode": "fork_mode",
+    "instance_var": "NODE_APP_INSTANCE",
+    "pmx": true,
+    "automation": true,
+    "treekill": true,
+    "username": "staging",
+    "windowsHide": true,
+    "kill_retry_time": 100,
+    "namespace": "default",
+    "pm_exec_path": "/home/staging/tkb-staging/node_modules/vite/bin/vite.js",
+    "pm_cwd": "/home/staging/tkb-staging",
+    "pm_out_log_path": "/home/staging/tkb-staging/logs/merchant.out.log",
+    "pm_err_log_path": "/home/staging/tkb-staging/logs/merchant.err.log",
+    "pm_pid_path": "/home/staging/.pm2/pids/tkb-staging-merchant-2.pid",
+    "km_link": false,
+    "vizion_running": false,
+    "NODE_APP_INSTANCE": 0,
+    "SHELL": "/bin/bash",
+    "PWD": "/home/staging/tkb-staging",
+    "LOGNAME": "staging",
+    "XDG_SESSION_TYPE": "tty",
+    "MOTD_SHOWN": "pam",
+    "HOME": "/home/staging",
+    "LANG": "en_US.UTF-8",
+    "SSH_CONNECTION": "52.221.193.18 33328 211.37.28.29 22",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "staging",
+    "SHLVL": "1",
+    "XDG_SESSION_ID": "2870",
+    "XDG_RUNTIME_DIR": "/run/user/1004",
+    "SSH_CLIENT": "52.221.193.18 33328 22",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1004/bus",
+    "OLDPWD": "/home/staging",
+    "_": "/usr/bin/pm2",
+    "PM2_USAGE": "CLI",
+    "PM2_JSON_PROCESSING": "true",
+    "PM2_HOME": "/home/staging/.pm2",
+    "tkb-staging-merchant": "{}",
+    "unique_id": "f59af66e-0464-4a7f-8566-2ee1372b6817",
+    "status": "online",
+    "pm_uptime": 1794496665393,
+    "axm_actions": [
+      {
+        "action_name": "km:heapdump",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:cpu:profiling:stop",
+        "action_type": "internal",
+        "arity": 1
+      },
+      {
+        "action_name": "km:heap:sampling:start",
+        "action_type": "internal",
+        "arity": 2
+      },
+      {
+        "action_name": "km:heap:sampling:stop",
+        "action_type": "internal",
+        "arity": 1
+      }
+    ],
+    "axm_monitor": {
+      "Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/total",
+        "value": "26.34"
+      },
+      "Heap Usage": {
+        "historic": true,
+        "unit": "%",
+        "type": "internal/v8/heap/usage",
+        "value": 89.42
+      },
+      "Used Heap Size": {
+        "historic": true,
+        "unit": "MiB",
+        "type": "internal/v8/heap/used",
+        "value": "23.55"
+      },
+      "Active requests": {
+        "historic": true,
+        "type": "internal/libuv/requests",
+        "value": 0
+      },
+      "Active handles": {
+        "historic": true,
+        "type": "internal/libuv/handles",
+        "value": 120
+      },
+      "Event Loop Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p50",
+        "value": "0.23"
+      },
+      "Event Loop Latency p95": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/libuv/latency/p95",
+        "value": "1.04"
+      },
+      "HTTPS Mean Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/https/builtin/latency/p50",
+        "value": 11
+      },
+      "HTTPS P95 Latency": {
+        "historic": true,
+        "unit": "ms",
+        "type": "internal/https/builtin/latency/p95",
+        "value": 11
+      },
+      "HTTPS": {
+        "historic": true,
+        "unit": "req/min",
+        "type": "internal/https/builtin/reqs",
+        "value": 0.01
+      }
+    },
+    "axm_options": {
+      "error": true,
+      "heapdump": true,
+      "feature.profiler.heapsnapshot": false,
+      "feature.profiler.heapsampling": true,
+      "feature.profiler.cpu_js": true,
+      "latency": true,
+      "catchExceptions": true,
+      "profiling": true,
+      "metrics": {
+        "v8": true,
+        "network": false,
+        "eventLoop": true,
+        "runtime": true,
+        "http": true
+      },
+      "standalone": false,
+      "tracing": {
+        "enabled": false,
+        "outbound": false
+      },
+      "module_conf": {},
+      "apm": {
+        "type": "node",
+        "version": "8.0.0"
+      },
+      "module_name": "tkb-staging-merchant",
+      "module_version": "7.1.2"
+    },
+    "axm_dynamic": {},
+    "created_at": 1794496665282,
+    "restart_time": 2,
+    "unstable_restarts": 0,
+    "version": "7.1.9",
+    "node_version": "20.20.2",
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "팅커벨",
+  "short_name": "팅커벨",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#BDF7EB",
+  "icons": [
+    { "src": "/icons/tinkerbell-consumer-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tinkerbell-consumer-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run finite Tinkerbell coupon-expiry reconciliation hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5m
+Unit=tinkerbell-coupon-expiry-reconcile.service
+
+[Install]
+WantedBy=timers.target

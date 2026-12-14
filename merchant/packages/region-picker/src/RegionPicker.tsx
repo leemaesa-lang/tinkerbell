@@ -1,0 +1,131 @@
+import { useMemo } from "react";
+import { getAdminDistricts, getAdminProvinces, searchAdminRegions } from "./regions";
+import "./region-picker.css";
+
+export type RegionPickerProps = {
+  province: string;
+  district: string;
+  selectedCodes: string[];
+  onProvinceChange: (province: string) => void;
+  onDistrictChange: (district: string) => void;
+  onSelectedCodesChange: (codes: string[]) => void;
+  searchQuery?: string;
+  onSearchQueryChange?: (query: string) => void;
+  searchEnabled?: boolean;
+  searchPlaceholder?: string;
+  idPrefix?: string;
+  allowNationwide?: boolean;
+  showDistrictWhole?: boolean;
+  districtWholeSelected?: boolean;
+  onDistrictWholeToggle?: () => void;
+  disableDongSelection?: boolean;
+};
+
+const NO_DISTRICT = "__no_district__";
+
+export function RegionPicker({
+  province,
+  district,
+  selectedCodes,
+  onProvinceChange,
+  onDistrictChange,
+  onSelectedCodesChange,
+  searchQuery = "",
+  onSearchQueryChange,
+  searchEnabled = true,
+  searchPlaceholder = "읍·면·동 이름 검색",
+  idPrefix = "tink-region",
+  allowNationwide = false,
+  showDistrictWhole = false,
+  districtWholeSelected = false,
+  onDistrictWholeToggle,
+  disableDongSelection = false,
+}: RegionPickerProps) {
+  const provinces = useMemo(() => getAdminProvinces(), []);
+  const districts = useMemo(() => getAdminDistricts(province), [province]);
+  const selectedDistrict = district === NO_DISTRICT ? "" : district;
+  const districtOptions = districts.map((name) => ({ value: name || NO_DISTRICT, label: name || "시·군·구 없음" }));
+  const rows = useMemo(
+    () => searchAdminRegions(searchQuery, { province, district: selectedDistrict, limit: 600 }),
+    [province, selectedDistrict, searchQuery],
+  );
+  const nationwide = allowNationwide && province === "전국";
+  const provinceOptions = allowNationwide ? ["서울특별시", "전국", ...provinces.filter((name) => name !== "서울특별시")] : provinces;
+
+  const toggleRegion = (code: string) => {
+    if (disableDongSelection) return;
+    onSelectedCodesChange(selectedCodes.includes(code)
+      ? selectedCodes.filter((item) => item !== code)
+      : [...selectedCodes, code]);
+  };
+
+  return (
+    <div className="tb-region-picker">
+      <div className="tb-region-picker__select-row">
+        <label className="tb-region-picker__field" htmlFor={`${idPrefix}-province`}>
+          <span>시·도</span>
+          <select id={`${idPrefix}-province`} value={province} onChange={(event) => onProvinceChange(event.target.value)}>
+            {provinceOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        {!nationwide && <label className="tb-region-picker__field" htmlFor={`${idPrefix}-district`}>
+          <span>시·군·구</span>
+          <select id={`${idPrefix}-district`} value={districtOptions.some((item) => item.value === district) ? district : selectedDistrict || districtOptions[0]?.value || ""} onChange={(event) => onDistrictChange(event.target.value)}>
+            {districtOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>}
+      </div>
+
+      {nationwide ? (
+        <div className="tb-region-picker__nationwide" role="status">
+          <strong>전국 전체</strong>
+          <span>전국을 선택하면 세부 동 선택 없이 하나의 지역으로 적용됩니다.</span>
+        </div>
+      ) : <>
+        <div className="tb-region-picker__heading">
+          <strong>읍·면·동 선택</strong>
+          <span>여러 곳 선택 가능</span>
+        </div>
+        {searchEnabled && <label className="tb-region-picker__search" htmlFor={`${idPrefix}-search`}>
+          <span aria-hidden="true">⌕</span>
+          <input
+            id={`${idPrefix}-search`}
+            type="search"
+            inputMode="search"
+            value={searchQuery}
+            onChange={(event) => onSearchQueryChange?.(event.target.value)}
+            placeholder={searchPlaceholder}
+            aria-label="읍·면·동 검색"
+          />
+        </label>}
+        <div className="tb-region-picker__tiles" role="group" aria-label="읍·면·동 선택">
+          {showDistrictWhole && selectedDistrict && <button
+            type="button"
+            className={`tb-region-picker__tile tb-region-picker__district${districtWholeSelected ? " is-selected" : ""}`}
+            aria-pressed={districtWholeSelected}
+            onClick={onDistrictWholeToggle}
+          >
+            <span>{selectedDistrict} 전체</span>
+            <small>{districtWholeSelected ? "선택됨" : "전체 선택"}</small>
+          </button>}
+          {rows.map((region) => {
+            const selected = selectedCodes.includes(region.code);
+            return <button
+              type="button"
+              key={region.code}
+              className={`tb-region-picker__tile${selected ? " is-selected" : ""}`}
+              aria-pressed={selected}
+              disabled={disableDongSelection}
+              onClick={() => toggleRegion(region.code)}
+              title={`${region.province} ${region.district} ${region.dong} · ${region.code}`}
+            >
+              <span>{region.dong}</span>
+              {selected && <small>선택됨</small>}
+            </button>;
+          })}
+          {rows.length === 0 && <p className="tb-region-picker__empty">선택한 구·군에서 찾을 수 있는 동이 없어요.</p>}
+        </div>
+      </>}
+    </div>
+  );
+}

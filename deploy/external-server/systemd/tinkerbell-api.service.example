@@ -1,0 +1,24 @@
+[Unit]
+Description=Tinkerbell API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=tinkerbell
+Group=tinkerbell
+WorkingDirectory=/srv/tinkerbell
+EnvironmentFile=/etc/tinkerbell/api.env
+ExecStart=/usr/bin/node /srv/tinkerbell/dist/index.js
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

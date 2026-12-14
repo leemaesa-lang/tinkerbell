@@ -1,0 +1,367 @@
+/* Consumer design-system layer: imported after index.css so shared rules win. */
+:root {
+  --consumer-color-primary: #ff6b35;
+  --consumer-color-text: #1f2937;
+  --consumer-color-muted: #6b7280;
+  --consumer-color-surface: #ffffff;
+  --consumer-color-border: #f0f0f0;
+  --consumer-radius-card: 12px;
+  --consumer-radius-card-large: 14px;
+  --consumer-radius-chip: 999px;
+  --consumer-text-min: 14px;
+  --consumer-text-body: 15px;
+  --consumer-text-title: 16px;
+  --consumer-text-key: 17px;
+}
+
+/* Native <small> defaults below 14px; keep readable scale without shrinking larger parents. */
+#root .app-frame small {
+  font-size: max(14px, 1em) !important;
+}
+
+/* Home coupon rows: retain existing Home.tsx markup and the 4-tab sort model. */
+#root .app-frame .coupon-feed .coupon-card {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 84px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 112px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--consumer-color-border) !important;
+  border-radius: var(--consumer-radius-card) !important;
+  background: var(--consumer-color-surface) !important;
+  box-shadow: none !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-thumb {
+  box-sizing: border-box !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  flex: 0 0 84px !important;
+  width: 84px !important;
+  min-width: 84px !important;
+  max-width: 84px !important;
+  height: 84px !important;
+  min-height: 84px !important;
+  max-height: 84px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-thumb > img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body {
+  display: grid !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(18px, auto) minmax(20px, auto) minmax(19px, auto) minmax(17px, auto) !important;
+  align-content: space-between !important;
+  align-items: center !important;
+  gap: 2px 8px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 84px !important;
+  min-height: 84px !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-meta {
+  display: flex !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+  min-height: 18px !important;
+  height: auto !important;
+  max-height: 20px !important;
+  gap: 6px !important;
+  overflow: hidden !important;
+}
+#root .app-frame .coupon-feed .coupon-card .coupon-meta .coupon-store-name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: var(--consumer-color-muted) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card .coupon-dday-badge {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 18px !important;
+  padding: 1px 5px !important;
+  border-radius: var(--consumer-radius-chip) !important;
+  background: #f3f4f6 !important;
+  color: #4b5563 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-title {
+  display: block !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  max-height: 20px !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  color: #111827 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-price-row {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-price-row del {
+  color: #6b7280 !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-price-row strong {
+  min-width: 0 !important;
+  color: #111827 !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-price-row em {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: #c2410c !important;
+  font-size: 14px !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  text-overflow: ellipsis !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-body > .coupon-card-bottom {
+  display: none !important;
+}
+#root .app-frame .coupon-feed .coupon-card .coupon-inventory-row {
+  display: flex !important;
+  grid-column: 1 !important;
+  grid-row: 4 !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: var(--consumer-color-muted) !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card .coupon-issued-quantity,
+#root .app-frame .coupon-feed .coupon-card .coupon-remaining-quantity {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: inherit !important;
+  font-size: 14px !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-inventory-row {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  align-self: end !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-card-action-slot {
+  display: flex !important;
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+  min-height: 84px !important;
+  padding: 0 !important;
+}
+#root .app-frame .coupon-feed .coupon-card > .coupon-card-action-slot > .coupon-download-action {
+  margin: 0 !important;
+}
+#root .app-frame .coupon-feed .coupon-card .coupon-download-action {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 78px !important;
+  max-width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 10px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9px !important;
+  background: #f3f4f6 !important;
+  color: #1f2937 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-sort-bar {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#root .app-frame .coupon-feed .coupon-sort-bar button {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  height: auto !important;
+  padding: 6px 2px !important;
+  border-radius: var(--consumer-radius-chip) !important;
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .coupon-feed .coupon-sort-bar button:first-child { order: 0 !important; }
+#root .app-frame .coupon-feed .coupon-sort-bar button.active { font-weight: 600 !important; }
+
+/* Category and subcategory controls use readable, touch-sized pill chips. */
+#root .app-frame .coupon-first-category-chips button,
+#root .app-frame .home-subcategory-row button,
+#root .app-frame .meeting-schedule-partner-filters button,
+#root .app-frame .meeting-schedule-partner-subfilters button,
+#root .app-frame .store-review-chip,
+#root .app-frame .coupon-detail-facility-chip {
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: 36px !important;
+  border-radius: var(--consumer-radius-chip) !important;
+  font-size: 14px !important;
+}
+
+/* Home opt-in promotion cards: text-bearing parts, not decorative glyphs. */
+#root .app-frame .targeted-coupon-home-slot {
+  padding: 14px 16px !important;
+  border: 1px solid var(--consumer-color-border) !important;
+  border-radius: var(--consumer-radius-card-large) !important;
+  background: var(--consumer-color-surface) !important;
+  color: var(--consumer-color-text) !important;
+  font-size: 14px !important;
+}
+#root .app-frame .targeted-coupon-home-heading > span,
+#root .app-frame .targeted-coupon-home-heading > small,
+#root .app-frame .targeted-coupon-home-copy > strong,
+#root .app-frame .targeted-coupon-home-copy > span,
+#root .app-frame .targeted-coupon-home-copy > small {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+#root .app-frame .targeted-coupon-home-card {
+  min-height: 112px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--consumer-color-border) !important;
+  border-radius: var(--consumer-radius-card) !important;
+  background: var(--consumer-color-surface) !important;
+}
+#root .app-frame .targeted-coupon-home-card .targeted-coupon-claim {
+  flex: 0 0 auto !important;
+  min-height: 38px !important;
+  padding-inline: 12px !important;
+  border-radius: 9px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+#root .app-frame .targeted-coupon-section-heading,
+#root .app-frame .targeted-coupon-empty,
+#root .app-frame .targeted-coupon-copy > strong,
+#root .app-frame .targeted-coupon-copy > span,
+#root .app-frame .targeted-coupon-copy > small {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+#root .app-frame .targeted-coupon-claim {
+  min-height: 38px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Correct existing protected inline styles only in their Consumer card contexts. */
+#root .app-frame .wallet-tabs ~ article > div > span,
+#root .app-frame .wallet-tabs ~ article > a,
+#root .app-frame .wallet-tabs ~ article > button {
+  font-size: 14px !important;
+}
+#root .app-frame [role="alert"][style*="font-size: 13px"] {
+  font-size: 14px !important;
+}
+#root .app-frame .meeting-group-chat-page .chat-room-layout-composer > p[style*="font-size: 12px"] {
+  font-size: 14px !important;
+}
+
+/* PWA install surfaces remain visible on their existing schedule and events. */
+#root .consumer-pwa-install-banner {
+  border: 1px solid var(--consumer-color-border) !important;
+  border-radius: var(--consumer-radius-card-large) !important;
+  background: var(--consumer-color-surface) !important;
+}
+#root .consumer-pwa-install-banner__message,
+#root .consumer-pwa-install-banner__instructions,
+#root .consumer-pwa-ios-sheet__heading p,
+#root .consumer-pwa-ios-sheet__intro,
+#root .consumer-pwa-ios-sheet__steps li > span:first-child,
+#root .consumer-pwa-ios-sheet__steps li {
+  font-size: 14px !important;
+}
+#root .consumer-pwa-install-banner__install,
+#root .consumer-pwa-ios-sheet__done {
+  min-height: 40px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* Partner promotion cards used in Consumer meeting flows share the same readable type. */
+#root .app-frame .partner-ad-card {
+  border: 1px solid var(--consumer-color-border) !important;
+  border-radius: var(--consumer-radius-card) !important;
+  background: var(--consumer-color-surface) !important;
+}
+#root .app-frame .partner-ad-card-copy > small,
+#root .app-frame .partner-ad-card-copy > strong,
+#root .app-frame .partner-ad-card-copy > b,
+#root .app-frame .partner-ad-card-copy > em {
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+@media (max-width: 360px) {
+  #root .app-frame .coupon-feed .coupon-card { gap: 8px !important; padding-inline: 12px !important; }
+  #root .app-frame .coupon-feed .coupon-card > .coupon-body { column-gap: 5px !important; }
+  #root .app-frame .coupon-feed .coupon-card .coupon-download-action { min-width: 74px !important; padding-inline: 7px !important; }
+  #root .app-frame .coupon-feed .coupon-sort-bar { gap: 5px !important; }
+}

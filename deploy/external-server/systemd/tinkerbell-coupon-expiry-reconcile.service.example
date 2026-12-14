@@ -1,0 +1,22 @@
+[Unit]
+Description=Tinkerbell finite coupon-expiry wallet reconciliation
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tinkerbell
+Group=tinkerbell
+WorkingDirectory=/srv/tinkerbell
+Environment=NODE_ENV=production
+Environment=COUPON_EXPIRY_RECONCILIATION_ENABLED=true
+EnvironmentFile=/etc/tinkerbell/api.env
+ExecStart=/srv/tinkerbell/node_modules/.bin/tsx /srv/tinkerbell/scripts/reconcile-coupon-expiry.ts
+TimeoutStartSec=5min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/log/tinkerbell
+StandardOutput=journal
+StandardError=journal

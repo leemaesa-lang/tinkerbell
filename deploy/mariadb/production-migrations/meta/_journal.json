@@ -1,0 +1,16 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    { "idx": 0, "version": "5", "when": 1793424331720, "tag": "0000_unified_base", "breakpoints": true },
+    { "idx": 1, "version": "5", "when": 1793461949008, "tag": "0001_milky_eternals", "breakpoints": true },
+    { "idx": 2, "version": "5", "when": 1793462364163, "tag": "0002_fantastic_mordo", "breakpoints": true },
+    { "idx": 3, "version": "5", "when": 1793466743587, "tag": "0003_trial_visit_ledger_retention", "breakpoints": true },
+    { "idx": 4, "version": "5", "when": 1793492423831, "tag": "0004_consumer_alerts_favorites_and_room_uniqueness", "breakpoints": true },
+    { "idx": 5, "version": "5", "when": 1793583338148, "tag": "0005_production_identity_coupon_fields", "breakpoints": true },
+    { "idx": 6, "version": "5", "when": 1793622000000, "tag": "0006_coupon_wallet_lifecycle", "breakpoints": true },
+    { "idx": 7, "version": "5", "when": 1793730972000, "tag": "0008_business_coupon_reviews", "breakpoints": true },
+    { "idx": 8, "version": "5", "when": 1793763256265, "tag": "0009_business_registration_hash", "breakpoints": true },
+    { "idx": 9, "version": "5", "when": 1793763820945, "tag": "0010_consumer_store_coupon_favorites", "breakpoints": true }
+  ]
+}
