@@ -1,0 +1,15 @@
+{
+  "name": "@tinkerbell/region-picker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./regions": "./src/regions.ts",
+    "./RegionPicker": "./src/RegionPicker.tsx",
+    "./region-picker.css": "./src/region-picker.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}
