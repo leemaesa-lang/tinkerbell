@@ -1,0 +1,43 @@
+REMOTE_HOST=ubuntu
+REMOTE_USER=tkb_readonly
+--- PORT_LISTENERS_AND_SYSTEMD ---
+PORT=3000 LISTENER=LISTEN 0      511        127.0.0.1:3000 0.0.0.0:*
+PID=UNAVAILABLE_OR_NOT_VISIBLE
+PORT=3001 LISTENER=LISTEN 0      511        127.0.0.1:3001 0.0.0.0:*
+PID=UNAVAILABLE_OR_NOT_VISIBLE
+PORT=3007 LISTENER=LISTEN 0      511        127.0.0.1:3007 0.0.0.0:*
+PID=UNAVAILABLE_OR_NOT_VISIBLE
+PORT=3101 LISTENER=LISTEN 0      511        127.0.0.1:3101 0.0.0.0:*
+PID=UNAVAILABLE_OR_NOT_VISIBLE
+PORT=3102 LISTENER=LISTEN 0      511        127.0.0.1:3102 0.0.0.0:*
+PID=UNAVAILABLE_OR_NOT_VISIBLE
+--- RELATED_SYSTEMD_UNITS ---
+Id=km-admin-internal-api.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/km-admin-internal-api.service
+Id=km-admin-staging-auth.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/km-admin-staging-auth.service
+Id=tinkerbell-admin-api.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/tinkerbell-admin-api.service
+Id=tinkerbell-api.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/tinkerbell-api.service
+Id=tinkerbell-web-admin.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/tinkerbell-web-admin.service
+Id=tinkerbell-web-consumer.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/tinkerbell-web-consumer.service
+Id=tinkerbell-web-merchant.service
+ActiveState=active
+SubState=running
+FragmentPath=/etc/systemd/system/tinkerbell-web-merchant.service
+--- DATABASE_METADATA_ONLY ---
