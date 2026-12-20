@@ -1,43 +1,48 @@
 import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
+import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-import { publicPlatformScript } from "./publicConfig";
+import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
+import { consumerApiRouter } from "../consumer-api";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { processDanalPaymentReturn } from "../business/payments";
-import { configuredPublicBaseUrl } from "../business/payment-providers";
+import { registerPaymentWebhookRoutes } from "../payment-webhook";
+import { registerRuntimeRoutes } from "../runtime-config";
+
+function isPortAvailable(port: number): Promise<boolean> {
+  return new Promise(resolve => {
+    const server = net.createServer();
+    server.listen(port, () => {
+      server.close(() => resolve(true));
+    });
+    server.on("error", () => resolve(false));
+  });
+}
+
+async function findAvailablePort(startPort: number = 3000): Promise<number> {
+  for (let port = startPort; port < startPort + 20; port++) {
+    if (await isPortAvailable(port)) {
+      return port;
+    }
+  }
+  throw new Error(`No available port found starting from ${startPort}`);
+}
 
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  registerPaymentWebhookRoutes(app);
+  registerRuntimeRoutes(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-  app.all("/api/payments/danal/return", async (req, res) => {
-    const publicBaseUrl = configuredPublicBaseUrl();
-    if (!publicBaseUrl) return res.status(503).type("text/plain").send("Danal HTTPS 반환 주소가 설정되지 않았습니다.");
-    const body = req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body as Record<string, unknown> : {};
-    const query = req.query as Record<string, unknown>;
-    const fields = { ...query, ...body };
-    let result: "succeeded" | "failed" = "failed";
-    try {
-      result = await processDanalPaymentReturn(fields);
-    } catch {
-      // Provider callbacks are untrusted until the server confirmation completes; do not log their fields.
-    }
-    const returnUrl = new URL("/", publicBaseUrl);
-    returnUrl.searchParams.set("tab", "wallet");
-    returnUrl.searchParams.set("payment_return", result === "succeeded" ? "success" : "failed");
-    return res.redirect(303, returnUrl.toString());
-  });
-  app.get("/api/platform/config.js", (_req, res) => {
-    res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
-  });
+  registerStorageProxy(app);
   registerOAuthRoutes(app);
+  // Keep the existing consumer contract available after the full-stack upgrade.
+  app.use("/api/v1", consumerApiRouter);
   // tRPC API
   app.use(
     "/api/trpc",
@@ -53,10 +58,16 @@ async function startServer() {
     serveStatic(app);
   }
 
-  const port = Number(process.env.PORT || "3000");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
-  server.on("error", error => { console.error("Server failed:", error.message); process.exit(1); });
-  server.listen(port, "0.0.0.0", () => console.log(`Server listening on port ${port}`));
+  const preferredPort = parseInt(process.env.PORT || "3000");
+  const port = await findAvailablePort(preferredPort);
+
+  if (port !== preferredPort) {
+    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+  }
+
+  server.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}/`);
+  });
 }
 
-startServer().catch(error => { console.error(error); process.exit(1); });
+startServer().catch(console.error);

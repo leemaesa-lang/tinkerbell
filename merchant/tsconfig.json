@@ -2,10 +2,10 @@
   "include": ["client/src/**/*", "shared/**/*", "server/**/*"],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
-    "target": "ES2022",
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
     "noEmit": true,
+    "target": "ES2020",
     "module": "ESNext",
     "strict": true,
     "lib": ["esnext", "dom", "dom.iterable"],
@@ -19,8 +19,8 @@
     "paths": {
       "@/*": ["./client/src/*"],
       "@shared/*": ["./shared/*"],
-      "@tinkerbell/region-picker": ["../../tinkops/packages/region-picker/src/index.ts"],
-      "@tinkerbell/region-picker/*": ["../../tinkops/packages/region-picker/src/*"]
+      "@tinkerbell/region-picker": ["../../../tinkops/packages/region-picker/src/index.ts"],
+      "@tinkerbell/region-picker/*": ["../../../tinkops/packages/region-picker/src/*"]
     }
   }
 }
