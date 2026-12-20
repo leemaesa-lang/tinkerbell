@@ -1,0 +1,454 @@
+.community-chat-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border: 1px solid #eee8e2;
+  border-radius: 13px;
+  background: #f7f4f0;
+}
+
+.community-chat-subtabs button {
+  min-height: 42px;
+  padding: 0 10px;
+  color: #69726c;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.community-chat-subtabs button[aria-selected="true"] {
+  color: #26312b;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(34, 45, 39, 0.1);
+}
+
+.marketplace-chat-panel {
+  display: flex;
+  height: calc(100dvh - 225px);
+  min-height: 320px;
+  max-height: calc(100dvh - 225px);
+  flex-direction: column;
+  overflow: hidden;
+  color: #26312b;
+  background: #fff;
+}
+
+.marketplace-chat-list-view h2 {
+  flex: 0 0 auto;
+  margin: 0 0 5px;
+  color: #202a25;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.marketplace-direct-room-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+
+.marketplace-direct-room-card {
+  display: grid;
+  width: 100%;
+  min-height: 88px;
+  grid-template-columns: 44px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 1px;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid #eeeae4;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.marketplace-chat-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  color: #734c38;
+  border-radius: 50%;
+  background: #f3e8df;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.marketplace-direct-room-copy {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.marketplace-direct-room-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.marketplace-direct-room-heading strong {
+  overflow: hidden;
+  color: #253029;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marketplace-direct-room-heading time {
+  flex: 0 0 auto;
+  color: #929992;
+  font-size: 11px;
+}
+
+.marketplace-direct-room-preview {
+  overflow: hidden;
+  color: #737d75;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marketplace-direct-room-product {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.marketplace-chat-product-visual {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  color: #818b83;
+  border-radius: 10px;
+  background: #f1f2ef;
+}
+
+.marketplace-chat-product-visual.compact {
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+}
+
+.marketplace-chat-product-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.marketplace-chat-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  padding: 2px 5px;
+  color: #2d7655;
+  border-radius: 5px;
+  background: #e8f4ec;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.marketplace-chat-status.reserved {
+  color: #a76425;
+  background: #fff2dd;
+}
+
+.marketplace-chat-status.done {
+  color: #737b75;
+  background: #eef0ed;
+}
+
+.marketplace-chat-empty {
+  display: grid;
+  min-height: 220px;
+  place-content: center;
+  justify-items: center;
+  gap: 9px;
+  padding: 28px 18px;
+  color: #8a938c;
+  text-align: center;
+}
+
+.marketplace-chat-empty strong {
+  color: #48534b;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.marketplace-chat-empty span {
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.marketplace-chat-room-view {
+  min-height: 0;
+}
+
+.marketplace-chat-room-header {
+  display: grid;
+  min-height: 48px;
+  flex: 0 0 auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid #efefec;
+  background: #fff;
+}
+
+.marketplace-chat-room-header button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: #38443c;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f4f1;
+}
+
+.marketplace-chat-room-header strong {
+  overflow: hidden;
+  color: #26312b;
+  font-size: 14px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marketplace-chat-room-header span {
+  color: #929992;
+  font-size: 11px;
+}
+
+.marketplace-chat-product-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  min-height: 76px;
+  flex: 0 0 auto;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e9ece8;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(31, 43, 35, 0.04);
+}
+
+.marketplace-chat-product-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.marketplace-chat-product-copy strong {
+  overflow: hidden;
+  color: #2a342d;
+  font-size: 13px;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marketplace-chat-product-copy b {
+  color: #222b25;
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.marketplace-chat-status-change {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 7px 8px;
+  color: #5d685f;
+  border: 1px solid #e5e8e3;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.marketplace-chat-status-readonly {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+  color: #6e766f;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.marketplace-chat-status-readonly small {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.marketplace-chat-messages {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 11px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 12px;
+  background: #f7f8f6;
+  -webkit-overflow-scrolling: touch;
+}
+
+.marketplace-chat-system-message {
+  display: grid;
+  align-self: center;
+  gap: 4px;
+  max-width: 86%;
+  margin: 5px 0;
+  padding: 8px 11px;
+  color: #737d75;
+  border-radius: 10px;
+  background: #ecefeb;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.marketplace-chat-system-message time,
+.marketplace-chat-message time {
+  color: #9ba29c;
+  font-size: 10px;
+}
+
+.marketplace-chat-message {
+  display: grid;
+  max-width: 82%;
+  gap: 4px;
+  align-self: flex-start;
+}
+
+.marketplace-chat-message.mine {
+  align-self: flex-end;
+  justify-items: end;
+}
+
+.marketplace-chat-message-author {
+  color: #788279;
+  font-size: 11px;
+}
+
+.marketplace-chat-message p {
+  margin: 0;
+  padding: 10px 12px;
+  color: #2d3831;
+  border: 1px solid #eceeeb;
+  border-radius: 4px 14px 14px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.marketplace-chat-message.mine p {
+  color: #fff;
+  border-color: #ef7848;
+  border-radius: 14px 4px 14px 14px;
+  background: #ef7848;
+}
+
+.marketplace-chat-composer {
+  display: flex;
+  min-height: 62px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #e9ece8;
+  background: #fff;
+}
+
+.marketplace-chat-composer input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  flex: 1;
+  padding: 0 13px;
+  color: #28322c;
+  border: 1px solid #e2e6e1;
+  border-radius: 999px;
+  outline: none;
+  background: #f8f9f7;
+  font: inherit;
+  font-size: 13px;
+}
+
+.marketplace-chat-composer input:focus {
+  border-color: #f4a17b;
+  background: #fff;
+}
+
+.marketplace-chat-composer button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  color: #fff;
+  border: 0;
+  border-radius: 50%;
+  background: #ef7848;
+}
+
+.marketplace-chat-composer button:disabled {
+  color: #8f9690;
+  background: #e7eae6;
+}
+
+@media (max-width: 360px) {
+  .marketplace-direct-room-card {
+    grid-template-columns: 40px minmax(0, 1fr) 58px;
+    gap: 8px;
+  }
+
+  .marketplace-chat-product-visual.compact {
+    width: 50px;
+    height: 50px;
+    flex-basis: 50px;
+  }
+
+  .marketplace-chat-product-bar {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    gap: 7px;
+    padding-inline: 9px;
+  }
+
+  .marketplace-chat-status-change {
+    padding: 6px;
+    font-size: 9px;
+  }
+}
