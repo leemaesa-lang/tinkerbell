@@ -173,7 +173,6 @@ const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLo
 export default defineConfig({
   plugins,
   resolve: {
-    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
       "@shared": path.resolve(import.meta.dirname, "shared"),
@@ -200,7 +199,6 @@ export default defineConfig({
     ],
     fs: {
       strict: true,
-      allow: ["..", "/home/ubuntu"],
       deny: ["**/.*"],
     },
   },

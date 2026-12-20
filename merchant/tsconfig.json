@@ -1,5 +1,5 @@
 {
-  "include": ["client/src/**/*", "shared/**/*", "server/**/*"],
+  "include": ["client/src/**/*", "shared/**/*", "server/**/*", "packages/region-picker/src/**/*"],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
     "target": "ES2022",
@@ -18,9 +18,7 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@/*": ["./client/src/*"],
-      "@shared/*": ["./shared/*"],
-      "@tinkerbell/region-picker": ["../../tinkops/packages/region-picker/src/index.ts"],
-      "@tinkerbell/region-picker/*": ["../../tinkops/packages/region-picker/src/*"]
+      "@shared/*": ["./shared/*"]
     }
   }
 }
