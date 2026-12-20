@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
+import { publicPlatformScript } from "./server/_core/publicConfig";
 
 // =============================================================================
 // Manus Debug Collector - Vite Plugin
@@ -89,7 +89,6 @@ function vitePluginManusDebugCollector(): Plugin {
             tag: "script",
             attrs: {
               src: "/__manus__/debug-collector.js",
-              defer: true,
             },
             injectTo: "head",
           },
@@ -150,59 +149,26 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-function vitePluginStorageProxy(): Plugin {
+// Static development and static publishing use the same public-value whitelist
+// as Express. Runtime-only secrets never enter the browser bundle. Express keeps
+// serving this path dynamically when the application server is selected.
+function vitePluginPublicPlatformConfig(): Plugin {
   return {
-    name: "manus-storage-proxy",
-    configureServer(server: ViteDevServer) {
-      server.middlewares.use("/manus-storage", async (req, res) => {
-        const key = req.url?.replace(/^\//, "");
-        if (!key) {
-          res.writeHead(400, { "Content-Type": "text/plain" });
-          res.end("Missing storage key");
-          return;
-        }
-
-        const forgeBaseUrl = (process.env.BUILT_IN_FORGE_API_URL || "").replace(/\/+$/, "");
-        const forgeKey = process.env.BUILT_IN_FORGE_API_KEY;
-
-        if (!forgeBaseUrl || !forgeKey) {
-          res.writeHead(500, { "Content-Type": "text/plain" });
-          res.end("Storage proxy not configured");
-          return;
-        }
-
-        try {
-          const forgeUrl = new URL("v1/storage/presign/get", forgeBaseUrl + "/");
-          forgeUrl.searchParams.set("path", key);
-
-          const forgeResp = await fetch(forgeUrl, {
-            headers: { Authorization: `Bearer ${forgeKey}` },
-          });
-
-          if (!forgeResp.ok) {
-            res.writeHead(502, { "Content-Type": "text/plain" });
-            res.end("Storage backend error");
-            return;
-          }
-
-          const { url } = (await forgeResp.json()) as { url: string };
-          if (!url) {
-            res.writeHead(502, { "Content-Type": "text/plain" });
-            res.end("Empty signed URL");
-            return;
-          }
-
-          res.writeHead(307, { Location: url, "Cache-Control": "no-store" });
-          res.end();
-        } catch {
-          res.writeHead(502, { "Content-Type": "text/plain" });
-          res.end("Storage proxy error");
-        }
+    name: "manus-public-platform-config",
+    configureServer(server) {
+      server.middlewares.use("/api/platform/config.js", (_req, res) => {
+        res.setHeader("Content-Type", "application/javascript");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(publicPlatformScript());
       });
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "api/platform/config.js", source: publicPlatformScript() });
     },
   };
 }
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), vitePluginStorageProxy()];
+
+const plugins = [vitePluginPublicPlatformConfig(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector()];
 
 export default defineConfig({
   plugins,
@@ -234,7 +200,7 @@ export default defineConfig({
     ],
     fs: {
       strict: true,
-      allow: [path.resolve(import.meta.dirname, "../../../tinkops/packages/region-picker")],
+      allow: ["..", "/home/ubuntu"],
       deny: ["**/.*"],
     },
   },

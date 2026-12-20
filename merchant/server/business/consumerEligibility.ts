@@ -1,14 +1,5 @@
 import { TRPCError } from "@trpc/server";
 
-export function assertMinorRestrictedCouponEligible(minorRestricted: boolean, isVerifiedAdult: boolean): void {
-  if (minorRestricted && !isVerifiedAdult) {
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: "다날 성인 본인인증이 확인된 계정만 미성년자 제한 쿠폰을 받을 수 있습니다.",
-    });
-  }
-}
-
 export function assertConsumerCouponClaimEligibility(
   profile: { phoneCiphertext: string | null; phoneVerifiedAt: Date | null },
   isMemberOfCouponBusiness: boolean,

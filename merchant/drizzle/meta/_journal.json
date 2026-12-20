@@ -8,6 +8,27 @@
       "when": 1788785580464,
       "tag": "0000_initial_users",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1792125265165,
+      "tag": "0001_business_workspace",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1792126361943,
+      "tag": "0002_business_support_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1792127751878,
+      "tag": "0003_encrypt_support_subject",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { assertConsumerCouponClaimEligibility, assertMinorRestrictedCouponEligible } from "./consumerEligibility";
+import { assertConsumerCouponClaimEligibility } from "./consumerEligibility";
 import { storeRoleAllows } from "./permissions";
 import { decryptField, encryptField, hashPin, verifyPin } from "./security";
 
@@ -45,14 +45,6 @@ describe("consumer coupon claim eligibility", () => {
 
   it("allows an independently verified consumer", () => {
     expect(() => assertConsumerCouponClaimEligibility(verifiedProfile, false)).not.toThrow();
-  });
-});
-
-describe("minor-restricted coupon eligibility", () => {
-  it("fails closed unless the server has verified an adult identity", () => {
-    expect(() => assertMinorRestrictedCouponEligible(true, false)).toThrow("다날 성인 본인인증");
-    expect(() => assertMinorRestrictedCouponEligible(true, true)).not.toThrow();
-    expect(() => assertMinorRestrictedCouponEligible(false, false)).not.toThrow();
   });
 });
 

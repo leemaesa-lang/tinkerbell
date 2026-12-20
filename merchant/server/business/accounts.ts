@@ -7,7 +7,6 @@ import { requireAccountManager, requireDatabase, requireStoreAccess } from "./ac
 import { writeAuditEvent } from "./audit";
 import { getIdempotentResource } from "./idempotency";
 import { isValidAdminRegion } from "./regions";
-import { assertLiveStoreCategoryAllowed } from "./store-category-policy";
 import { decryptField, encryptField, hashRequestPayload, newPublicId } from "./security";
 
 const idempotencyKey = z.string().trim().min(8).max(128);
@@ -220,7 +219,6 @@ export const accountsRouter = router({
     }),
 
     create: protectedProcedure.input(createStoreSchema).mutation(async ({ ctx, input }) => {
-      assertLiveStoreCategoryAllowed(input.category, input.businessType);
       if (!isValidAdminRegion(input.province, input.district, input.dong, input.dongCode)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "행정안전부 기준의 시·군·구·행정동을 선택해 주세요." });
       }
@@ -258,7 +256,6 @@ export const accountsRouter = router({
       const access = await requireStoreAccess(ctx.user.id, storePublicId, requiresManager ? "manage" : "write");
       const [current] = await access.db.select().from(stores).where(eq(stores.id, access.storeId)).limit(1);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "매장을 찾을 수 없습니다." });
-      assertLiveStoreCategoryAllowed(patch.category ?? current.category, patch.businessType ?? current.businessType);
       const nextProvince = patch.province ?? current.province;
       const nextDistrict = patch.district ?? current.district;
       const nextDong = patch.dong ?? current.dong;

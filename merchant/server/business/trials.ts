@@ -7,8 +7,7 @@ import { assertStateTransition, requireDatabase, requireStoreAccess } from "./ac
 import { writeAuditEvent } from "./audit";
 import { getIdempotentResource, rememberIdempotentResource } from "./idempotency";
 import { decryptField, encryptField, newPublicId } from "./security";
-import { assertMinorRestrictedCouponEligible } from "./consumerEligibility";
-import { trialCampaignMatchesDemographics } from "./trial-eligibility";
+import { matchesTargetRegions } from "./regions";
 
 const publicId = z.string().uuid();
 const idempotencyKey = z.string().trim().min(8).max(128);
@@ -39,7 +38,7 @@ export const trialsRouter = router({
       return rows.map(({ campaign, couponPublicId }) => ({
         publicId: campaign.publicId, storePublicId: input.storePublicId, couponPublicId, title: campaign.title,
         recruitmentGoal: campaign.recruitmentGoal, requiredGender: campaign.requiredGender,
-        requiredAgeBands: campaign.requiredAgeBands, minorRestricted: campaign.minorRestricted, targetRegionCodes: campaign.targetRegionCodes,
+        requiredAgeBands: campaign.requiredAgeBands, targetRegionCodes: campaign.targetRegionCodes,
         reviewChannels: campaign.reviewChannels, status: campaign.status,
         applicationEndsOn: campaign.applicationEndsOn, createdAt: campaign.createdAt,
       }));
@@ -49,15 +48,18 @@ export const trialsRouter = router({
 
   listOpenForConsumer: protectedProcedure.input(z.object({ storePublicId: publicId.optional() }).optional()).query(async ({ ctx, input }) => {
     const db = await requireDatabase();
-    const [profile] = await db.select({ gender: consumerProfiles.gender, ageBand: consumerProfiles.ageBand })
-      .from(consumerProfiles).where(eq(consumerProfiles.userId, ctx.user.id)).limit(1);
-    if (!profile) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "체험단을 보려면 본인확인 및 필수 성별·연령 정보를 먼저 등록해 주세요." });
+    const [profile] = await db.select().from(consumerProfiles).where(eq(consumerProfiles.userId, ctx.user.id)).limit(1);
+    if (!profile) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "체험단을 보려면 성별·연령대·동네 프로필을 먼저 등록해 주세요." });
     const filters = [eq(trialCampaigns.status, "open"), eq(stores.isActive, true), ne(stores.operatingStatus, "closed"), eq(businessAccounts.verificationStatus, "verified")];
     if (input?.storePublicId) filters.push(eq(stores.publicId, input.storePublicId));
-    const rows = await db.select({ publicId: trialCampaigns.publicId, storePublicId: stores.publicId, storeName: stores.name, title: trialCampaigns.title, recruitmentGoal: trialCampaigns.recruitmentGoal, requiredGender: trialCampaigns.requiredGender, requiredAgeBands: trialCampaigns.requiredAgeBands, minorRestricted: trialCampaigns.minorRestricted, targetRegionCodes: trialCampaigns.targetRegionCodes, reviewChannels: trialCampaigns.reviewChannels, applicationEndsOn: trialCampaigns.applicationEndsOn })
+    const rows = await db.select({ publicId: trialCampaigns.publicId, storePublicId: stores.publicId, storeName: stores.name, title: trialCampaigns.title, recruitmentGoal: trialCampaigns.recruitmentGoal, requiredGender: trialCampaigns.requiredGender, requiredAgeBands: trialCampaigns.requiredAgeBands, targetRegionCodes: trialCampaigns.targetRegionCodes, reviewChannels: trialCampaigns.reviewChannels, applicationEndsOn: trialCampaigns.applicationEndsOn })
       .from(trialCampaigns).innerJoin(stores, eq(trialCampaigns.storeId, stores.id))
       .innerJoin(businessAccounts, eq(stores.accountId, businessAccounts.id)).where(and(...filters));
-    return rows.filter(campaign => trialCampaignMatchesDemographics(campaign, profile));
+    return rows.filter(campaign =>
+      (campaign.requiredGender === "all" || campaign.requiredGender === profile.gender)
+      && (!campaign.requiredAgeBands.length || campaign.requiredAgeBands.includes("all") || campaign.requiredAgeBands.includes(profile.ageBand))
+      && matchesTargetRegions(campaign.targetRegionCodes, profile.regionCode),
+    );
   }),
 
   createCampaign: protectedProcedure.input(z.object({
@@ -68,7 +70,6 @@ export const trialsRouter = router({
     recruitmentGoal: z.number().int().min(1).max(1000),
     requiredGender: z.enum(["all", "female", "male"]).default("all"),
     requiredAgeBands: z.array(z.string().trim().min(1).max(16)).max(20).default([]),
-    minorRestricted: z.boolean().default(false),
     targetRegionCodes: z.array(z.string().trim().min(1).max(32)).max(100).default([]),
     reviewChannels: z.array(channel).min(1).max(4),
     applicationEndsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -87,7 +88,6 @@ export const trialsRouter = router({
       recruitmentGoal: input.recruitmentGoal,
       requiredGender: input.requiredGender,
       requiredAgeBands: input.requiredAgeBands,
-      minorRestricted: input.minorRestricted,
       targetRegionCodes: input.targetRegionCodes,
       reviewChannels: input.reviewChannels,
       applicationEndsOn: input.applicationEndsOn ?? null,
@@ -107,7 +107,7 @@ export const trialsRouter = router({
         await tx.insert(trialCampaigns).values({
           publicId: campaignPublicId, accountId: access.accountId, storeId: access.storeId, couponId,
           title: input.title, recruitmentGoal: input.recruitmentGoal, requiredGender: input.requiredGender,
-          requiredAgeBands: input.requiredAgeBands, minorRestricted: input.minorRestricted, targetRegionCodes: input.targetRegionCodes,
+          requiredAgeBands: input.requiredAgeBands, targetRegionCodes: input.targetRegionCodes,
           reviewChannels: input.reviewChannels, applicationEndsOn: input.applicationEndsOn ? new Date(`${input.applicationEndsOn}T00:00:00.000Z`) : null,
           status: "draft", createdByUserId: ctx.user.id,
         });
@@ -163,20 +163,14 @@ export const trialsRouter = router({
     const db = await requireDatabase();
     const [campaign] = await db.select().from(trialCampaigns).where(eq(trialCampaigns.publicId, input.campaignPublicId)).limit(1);
     if (!campaign || campaign.status !== "open") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "현재 지원할 수 없는 체험단입니다." });
-    // This Merchant endpoint lacks trusted Danal age verification, so restricted applications fail closed.
-    assertMinorRestrictedCouponEligible(campaign.minorRestricted, false);
     if (campaign.applicationEndsOn && campaign.applicationEndsOn.toISOString().slice(0, 10) < new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date())) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "체험단 지원 기간이 종료되었습니다." });
     }
-    const [profile] = await db.select({
-      gender: consumerProfiles.gender,
-      ageBand: consumerProfiles.ageBand,
-      phoneCiphertext: consumerProfiles.phoneCiphertext,
-      phoneVerifiedAt: consumerProfiles.phoneVerifiedAt,
-    }).from(consumerProfiles).where(eq(consumerProfiles.userId, ctx.user.id)).limit(1);
-    if (!profile) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "체험단 지원 전에 본인확인 및 필수 성별·연령 정보를 먼저 등록해 주세요." });
+    const [profile] = await db.select().from(consumerProfiles).where(eq(consumerProfiles.userId, ctx.user.id)).limit(1);
+    if (!profile) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "체험단 지원 전에 성별·연령대·동네 프로필을 등록해 주세요." });
     if (campaign.requiredGender !== "all" && campaign.requiredGender !== profile.gender) throw new TRPCError({ code: "FORBIDDEN", message: "체험단 모집의 성별 조건에 맞지 않습니다." });
     if (campaign.requiredAgeBands.length && !campaign.requiredAgeBands.includes("all") && !campaign.requiredAgeBands.includes(profile.ageBand)) throw new TRPCError({ code: "FORBIDDEN", message: "체험단 모집의 연령 조건에 맞지 않습니다." });
+    if (!matchesTargetRegions(campaign.targetRegionCodes, profile.regionCode)) throw new TRPCError({ code: "FORBIDDEN", message: "체험단 모집 대상 지역에 포함되지 않습니다." });
     if (input.reviewChannels.some(value => !campaign.reviewChannels.includes(value))) throw new TRPCError({ code: "BAD_REQUEST", message: "체험단에서 허용한 SNS 채널만 선택할 수 있습니다." });
     if (input.contactConsent) {
       const verifiedPhone = decryptField(profile.phoneCiphertext);

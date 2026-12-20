@@ -7,7 +7,6 @@
 | 경로 | 프로토콜 | 연결되는 데이터 |
 | --- | --- | --- |
 | `/api/v1/coupons`, `/api/v1/me/coupons`, `/api/v1/consumer/*`, `/api/v1/events` | 소비자 REST/SSE | 쿠폰 피드·수령·지갑·예약·이벤트 |
-| `/api/trpc/integration.submitMembershipPayment`, `integration.confirmTestMembershipPayment`, `integration.submitPartnerApplication` | 소비자 tRPC | 실제 청구 없는 Mock 결제·파트너 신청 이벤트 |
 | `/api/trpc/business.dashboard.*` | 사업자 tRPC | 매장 운영 요약 |
 | `/api/trpc/business.coupons.*` | 사업자 tRPC | 쿠폰, claims, PIN 상태, 사용 내역 |
 | `/api/trpc/business.bookings.*` | 사업자 tRPC | 예약 조회·상태 전이 |
@@ -19,8 +18,7 @@
 
 빌드 전에 각 앱의 공개 환경 변수를 설정한 뒤 다시 빌드해야 합니다.
 
-- 소비자 앱 REST: `VITE_DANGAM_API_URL=<대시보드 origin>` 또는 `<대시보드 origin>/api`.
-- 소비자 앱 테스트 결제/파트너 신청 tRPC: `VITE_CENTRAL_MOCK_URL=<대시보드 origin>`.
+- 소비자 앱: `VITE_DANGAM_API_URL=<대시보드 origin>` 또는 `<대시보드 origin>/api`.
 - 사업자 앱 tRPC: `VITE_CENTRAL_MOCK_URL=<대시보드 origin>`.
 - 사업자 앱 typed REST client: `VITE_API_BASE_URL=<대시보드 origin>/api`.
 - 연결 실패를 숨기지 않는 통합 확인에는 `VITE_API_MOCK_FALLBACK=false`를 권장합니다.
@@ -33,13 +31,13 @@
 - Mock 사업자 PIN: `1234` (대시보드 tRPC 데모 시나리오 전용).
 - Mock 데이터는 프로세스 메모리에만 저장되고 서버 재시작 때 샘플로 돌아갑니다.
 - 전체 Mock API는 테스트용으로 인증/관리자 권한을 제공하지 않습니다. 공개 운영 API나 실고객 데이터로 사용하지 마세요.
-- PG 결제, 카드/계좌, 문자·알림톡, 실정산·송금은 연결하지 않습니다. 결제 요청은 Mock 이벤트만 남기며 실제 청구는 없습니다. 파트너 신청 이벤트에는 신청자 이름·연락처·계좌번호 원문을 보관하지 않습니다.
+- PG 결제, 카드/계좌, 문자·알림톡, 실정산·송금은 연결하지 않습니다. 정산 상태는 `not_connected`, 알림 요청은 `mock_accepted`로 응답합니다.
 - 대시보드의 왕복 시나리오는 사업자 tRPC 쿠폰 생성→소비자 REST 피드·수령→사업자 tRPC claim·사용 완료→소비자 지갑 재조회 순으로 같은 ID를 검증합니다.
 
-## 앱 미리보기
+## 사업자 앱 UI 미리보기
 
-개발 서버에서 `/` 경로의 소비자/사업자/관리자 3탭 Preview에서 확인합니다. 쿠폰·예약 REST는 `VITE_DANGAM_API_URL`, 테스트 결제·파트너 신청은 `VITE_CENTRAL_MOCK_URL`로 중앙 Mock API를 사용합니다. 현재 공개 주소는 임시 Preview이므로 실서비스 배포 설정에 그대로 복사하지 마세요.
+개발 서버에서 `/?demo=1`로 열면 인증 없이 샘플 사업자 화면을 확인할 수 있습니다. 이 모드는 개발 빌드에서만 활성화되고, 수정 내용은 해당 브라우저의 로컬 저장소에만 저장됩니다. 운영 서버의 실제 데이터/API를 변경하지 않습니다. 일반 로그인 흐름을 볼 때는 쿼리 없이 `/`를 여세요.
 
 
 ## 팅커벨 캐릭터 자산
-사용자가 제공한 투명 배경 캐릭터 원본은 `client/public/tinkerbell-gift-fairy.webp`로 앱에 번들됩니다. 마감 특가 FAB·안착 상태·커뮤니티 모임 만들기에서 `/tinkerbell-gift-fairy.webp`를 공통 사용하므로 `/manus-storage/...` 저장소 설정 없이 Preview와 빌드 결과에서 표시됩니다.
+소비자 앱과 같은 `/tinkerbell-gift-fairy.webp` 정적 자산을 `client/public`에 번들합니다. 사업자 상단 브랜드 영역도 같은 이미지를 사용하고, 로드 실패 시 로컬 팅커벨 마크로 대체합니다.

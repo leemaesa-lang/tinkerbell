@@ -10,19 +10,15 @@ function getForgeConfig() {
 
   if (!forgeUrl || !forgeKey) {
     throw new Error(
-      "Storage config missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY",
+      "Storage config missing: set MANUS_API_URL and MANUS_API_KEY",
     );
   }
 
   return { forgeUrl: forgeUrl.replace(/\/+$/, ""), forgeKey };
 }
 
-export function normalizeStorageKey(relKey: string): string {
-  return relKey
-    .replace(/^\/+/, "")
-    .split("/")
-    .map((segment) => segment.replace(/[^a-zA-Z0-9._-]/g, "_"))
-    .join("/");
+function normalizeKey(relKey: string): string {
+  return relKey.replace(/^\/+/, "");
 }
 
 function appendHashSuffix(relKey: string): string {
@@ -38,7 +34,7 @@ export async function storagePut(
   contentType = "application/octet-stream",
 ): Promise<{ key: string; url: string }> {
   const { forgeUrl, forgeKey } = getForgeConfig();
-  const key = appendHashSuffix(normalizeStorageKey(relKey));
+  const key = appendHashSuffix(normalizeKey(relKey));
 
   // 1. Get presigned PUT URL from Forge
   const presignUrl = new URL("v1/storage/presign/put", forgeUrl + "/");
@@ -76,13 +72,13 @@ export async function storagePut(
 }
 
 export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
-  const key = normalizeStorageKey(relKey);
+  const key = normalizeKey(relKey);
   return { key, url: `/manus-storage/${key}` };
 }
 
 export async function storageGetSignedUrl(relKey: string): Promise<string> {
   const { forgeUrl, forgeKey } = getForgeConfig();
-  const key = normalizeStorageKey(relKey);
+  const key = normalizeKey(relKey);
 
   const getUrl = new URL("v1/storage/presign/get", forgeUrl + "/");
   getUrl.searchParams.set("path", key);
@@ -97,5 +93,6 @@ export async function storageGetSignedUrl(relKey: string): Promise<string> {
   }
 
   const { url } = (await resp.json()) as { url: string };
+  if (!url) throw new Error("Storage did not return a download URL");
   return url;
 }
