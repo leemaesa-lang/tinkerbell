@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"소비자·사업자·관리자 통합 미리보기"},{"path":"/overview","title":"운영 현황"},{"path":"/integrations","title":"앱 연동 상태"},{"path":"/app-previews","title":"통합 앱 미리보기"},{"path":"/events","title":"이벤트 큐"},{"path":"/stores","title":"매장 관리"},{"path":"/coupons","title":"쿠폰 관리"},{"path":"/reservations","title":"예약 관리"}]}

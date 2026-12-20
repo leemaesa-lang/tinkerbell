@@ -1,0 +1,496 @@
+[2026-10-17T03:52:28.619Z] {"timestamp":1792209144484,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:52:28.619Z] {"timestamp":1792209145323,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:52:28.619Z] {"timestamp":1792209145557,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T03:52:31.795Z] {"timestamp":1792209146758,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:52:31.795Z] {"timestamp":1792209147066,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:52:31.795Z] {"timestamp":1792209147299,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T03:53:27.198Z] {"timestamp":1792209203055,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:53:27.198Z] {"timestamp":1792209203180,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:53:27.198Z] {"timestamp":1792209203766,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T03:53:40.786Z] {"timestamp":1792209216656,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:53:40.786Z] {"timestamp":1792209216811,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:53:40.786Z] {"timestamp":1792209217511,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T03:53:50.729Z] {"timestamp":1792209226601,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:53:50.729Z] {"timestamp":1792209226713,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:53:50.729Z] {"timestamp":1792209226946,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T03:57:12.032Z] {"timestamp":1792209427897,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T03:57:12.032Z] {"timestamp":1792209428086,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T03:57:12.032Z] {"timestamp":1792209428317,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:00:05.700Z] {"timestamp":1792209603696,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:00:05.700Z] {"timestamp":1792209603705,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:00:05.700Z] {"timestamp":1792209603936,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:00:05.700Z] {"timestamp":1792209604116,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:29:44.912Z] {"timestamp":1792209975593,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T04:29:47.888Z] {"timestamp":1792211383529,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:29:47.889Z] {"timestamp":1792211384096,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:29:47.889Z] {"timestamp":1792211384464,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:30:20.197Z] {"timestamp":1792211416035,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:30:20.197Z] {"timestamp":1792211416128,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:30:20.197Z] {"timestamp":1792211416598,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:30:20.197Z] {"timestamp":1792211416754,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:37:36.842Z] {"timestamp":1792211851942,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:37:36.842Z] {"timestamp":1792211852104,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:37:36.842Z] {"timestamp":1792211852336,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:37:36.842Z] {"timestamp":1792211854023,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:37:36.843Z] {"timestamp":1792211852030,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:37:36.843Z] {"timestamp":1792211852198,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:37:36.843Z] {"timestamp":1792211852428,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:41:10.210Z] {"timestamp":1792211911820,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T04:41:10.217Z] {"timestamp":1792211911820,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T04:41:12.579Z] {"timestamp":1792212068389,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:41:12.579Z] {"timestamp":1792212068543,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:41:12.579Z] {"timestamp":1792212068778,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:41:12.855Z] {"timestamp":1792212068372,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:41:12.855Z] {"timestamp":1792212069173,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:41:12.855Z] {"timestamp":1792212069404,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:41:12.855Z] {"timestamp":1792212070461,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:44:01.459Z] {"timestamp":1792212237280,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:44:01.459Z] {"timestamp":1792212237361,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:44:01.459Z] {"timestamp":1792212237595,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:44:01.459Z] {"timestamp":1792212237805,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:44:46.873Z] {"timestamp":1792212283977,"level":"DEBUG","args":["[vite]","hot updated: /src/App.tsx"],"stack":null}
+[2026-10-17T04:44:46.873Z] {"timestamp":1792212283977,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:44:47.846Z] {"timestamp":1792212283977,"level":"DEBUG","args":["[vite]","hot updated: /src/App.tsx"],"stack":null}
+[2026-10-17T04:44:47.846Z] {"timestamp":1792212283977,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:44:47.846Z] {"timestamp":1792212285405,"level":"DEBUG","args":["[vite]","hot updated: /src/components/dashboard/AppShell.tsx"],"stack":null}
+[2026-10-17T04:44:47.846Z] {"timestamp":1792212285405,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:44:48.853Z] {"timestamp":1792212285405,"level":"DEBUG","args":["[vite]","hot updated: /src/components/dashboard/AppShell.tsx"],"stack":null}
+[2026-10-17T04:44:48.853Z] {"timestamp":1792212285405,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:44:48.853Z] {"timestamp":1792212286629,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:44:49.850Z] {"timestamp":1792212286627,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:45:25.301Z] {"timestamp":1792212323070,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:45:25.301Z] {"timestamp":1792212323086,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:45:25.301Z] {"timestamp":1792212323095,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:45:25.301Z] {"timestamp":1792212323293,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T04:45:45.855Z] {"timestamp":1792212284056,"level":"DEBUG","args":["[vite]","hot updated: /src/App.tsx"],"stack":null}
+[2026-10-17T04:45:45.855Z] {"timestamp":1792212284056,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:45:45.855Z] {"timestamp":1792212285485,"level":"DEBUG","args":["[vite]","hot updated: /src/components/dashboard/AppShell.tsx"],"stack":null}
+[2026-10-17T04:45:45.855Z] {"timestamp":1792212285485,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:45:45.855Z] {"timestamp":1792212286705,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:49:07.809Z] {"timestamp":1792212543626,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T04:49:07.809Z] {"timestamp":1792212543702,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T04:49:07.809Z] {"timestamp":1792212543932,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T04:52:31.818Z] {"timestamp":1792212749013,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/AppPreviewsPage.tsx"],"stack":null}
+[2026-10-17T04:52:31.818Z] {"timestamp":1792212749013,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:52:39.860Z] {"timestamp":1792212756324,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/OverviewPage.tsx"],"stack":null}
+[2026-10-17T04:52:39.860Z] {"timestamp":1792212756324,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:52:45.861Z] {"timestamp":1792212749008,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/AppPreviewsPage.tsx"],"stack":null}
+[2026-10-17T04:52:45.861Z] {"timestamp":1792212749008,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:52:45.861Z] {"timestamp":1792212756389,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/OverviewPage.tsx"],"stack":null}
+[2026-10-17T04:52:45.861Z] {"timestamp":1792212756389,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:52:45.862Z] {"timestamp":1792212749090,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/AppPreviewsPage.tsx"],"stack":null}
+[2026-10-17T04:52:45.862Z] {"timestamp":1792212749090,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T04:52:45.862Z] {"timestamp":1792212756406,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/OverviewPage.tsx"],"stack":null}
+[2026-10-17T04:52:45.862Z] {"timestamp":1792212756406,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:02:41.936Z] {"timestamp":1792213357726,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:02:41.936Z] {"timestamp":1792213358176,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:02:41.936Z] {"timestamp":1792213358418,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:02:47.058Z] {"timestamp":1792213362860,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:02:47.058Z] {"timestamp":1792213362941,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:02:47.058Z] {"timestamp":1792213363176,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:03:57.950Z] {"timestamp":1792213435705,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:03:57.950Z] {"timestamp":1792213435728,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:03:57.950Z] {"timestamp":1792213435741,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:03:57.950Z] {"timestamp":1792213435917,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T05:04:29.547Z] {"timestamp":1792213467348,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:04:29.547Z] {"timestamp":1792213467376,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:04:29.547Z] {"timestamp":1792213467415,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:04:29.547Z] {"timestamp":1792213467582,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T05:06:03.528Z] {"timestamp":1792213562531,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T05:06:03.528Z] {"timestamp":1792213562531,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:06:03.869Z] {"timestamp":1792213560411,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T05:06:03.869Z] {"timestamp":1792213560411,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:11:21.358Z] {"timestamp":1792213880042,"level":"DEBUG","args":["[vite]","hot updated: /src/components/dashboard/AppShell.tsx"],"stack":null}
+[2026-10-17T05:11:21.358Z] {"timestamp":1792213880042,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:11:21.876Z] {"timestamp":1792213877891,"level":"DEBUG","args":["[vite]","hot updated: /src/components/dashboard/AppShell.tsx"],"stack":null}
+[2026-10-17T05:11:21.876Z] {"timestamp":1792213877891,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:11:21.876Z] {"timestamp":1792213879586,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T05:11:21.876Z] {"timestamp":1792213879587,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:11:23.365Z] {"timestamp":1792213881718,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T05:11:23.365Z] {"timestamp":1792213881718,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T05:15:19.750Z] {"timestamp":1792214115538,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:15:19.750Z] {"timestamp":1792214115648,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:15:19.750Z] {"timestamp":1792214115880,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:16:31.655Z] {"timestamp":1792214187441,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:16:31.655Z] {"timestamp":1792214187515,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:16:31.655Z] {"timestamp":1792214187749,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:35:26.949Z] {"timestamp":1792215322726,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:35:26.949Z] {"timestamp":1792215322811,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:35:26.949Z] {"timestamp":1792215323043,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:35:27.562Z] {"timestamp":1792215325548,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:35:27.562Z] {"timestamp":1792215325680,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:35:27.562Z] {"timestamp":1792215325832,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T05:35:29.557Z] {"timestamp":1792215329406,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:35:32.181Z] {"timestamp":1792215327953,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:35:32.182Z] {"timestamp":1792215328026,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:35:32.182Z] {"timestamp":1792215328259,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:39:23.789Z] {"timestamp":1792215561776,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:39:23.789Z] {"timestamp":1792215561790,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:39:23.789Z] {"timestamp":1792215561829,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:39:23.789Z] {"timestamp":1792215561952,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T05:45:29.942Z] {"timestamp":1792215927515,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T05:45:32.755Z] {"timestamp":1792215928509,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:45:32.755Z] {"timestamp":1792215928604,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:45:32.755Z] {"timestamp":1792215928865,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T05:50:53.008Z] {"timestamp":1792216248749,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T05:50:53.008Z] {"timestamp":1792216248835,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T05:50:53.008Z] {"timestamp":1792216249064,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:09:15.297Z] {"timestamp":1792217350980,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:09:15.297Z] {"timestamp":1792217351314,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:09:15.297Z] {"timestamp":1792217351549,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:11:12.905Z] {"timestamp":1792217470860,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:11:12.905Z] {"timestamp":1792217470985,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:11:12.905Z] {"timestamp":1792217471718,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:11:12.905Z] {"timestamp":1792217471856,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:11:13.997Z] {"timestamp":1792217469725,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:11:13.997Z] {"timestamp":1792217469807,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:11:13.997Z] {"timestamp":1792217470040,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:11:34.364Z] {"timestamp":1792217492355,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:11:34.364Z] {"timestamp":1792217492388,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:11:34.364Z] {"timestamp":1792217493114,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:11:34.364Z] {"timestamp":1792217493286,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:11:35.407Z] {"timestamp":1792217491135,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:11:35.407Z] {"timestamp":1792217491214,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:11:35.407Z] {"timestamp":1792217491449,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:11:45.936Z] {"timestamp":1792217465826,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T06:12:00.969Z] {"timestamp":1792217516692,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:00.970Z] {"timestamp":1792217516803,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:00.970Z] {"timestamp":1792217517633,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:01.870Z] {"timestamp":1792217519854,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:01.870Z] {"timestamp":1792217519880,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:01.870Z] {"timestamp":1792217519923,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:01.870Z] {"timestamp":1792217520040,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:12:32.608Z] {"timestamp":1792217548330,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:32.608Z] {"timestamp":1792217548853,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:32.608Z] {"timestamp":1792217549085,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:33.024Z] {"timestamp":1792217551006,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:33.024Z] {"timestamp":1792217551034,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:33.024Z] {"timestamp":1792217551079,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:33.024Z] {"timestamp":1792217551195,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:12:42.550Z] {"timestamp":1792217558266,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:42.550Z] {"timestamp":1792217558377,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:42.550Z] {"timestamp":1792217559070,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:43.239Z] {"timestamp":1792217561222,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:12:43.239Z] {"timestamp":1792217561252,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:12:43.239Z] {"timestamp":1792217561288,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:12:43.239Z] {"timestamp":1792217561387,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:16:23.932Z] {"timestamp":1792217779637,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:16:23.932Z] {"timestamp":1792217780312,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:16:23.932Z] {"timestamp":1792217780550,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:16:24.419Z] {"timestamp":1792217782402,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:16:24.419Z] {"timestamp":1792217782636,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:16:24.419Z] {"timestamp":1792217782692,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:16:24.419Z] {"timestamp":1792217782767,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:16:43.903Z] {"timestamp":1792217800405,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/CouponsPage.tsx"],"stack":null}
+[2026-10-17T06:16:43.903Z] {"timestamp":1792217800405,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T06:16:44.414Z] {"timestamp":1792217802628,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/CouponsPage.tsx"],"stack":null}
+[2026-10-17T06:16:44.414Z] {"timestamp":1792217802629,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T06:41:19.754Z] {"timestamp":1792219275457,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:41:19.754Z] {"timestamp":1792219275704,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:41:19.754Z] {"timestamp":1792219275937,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:41:29.579Z] {"timestamp":1792219287561,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:41:29.579Z] {"timestamp":1792219287593,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:41:29.579Z] {"timestamp":1792219287626,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:41:29.579Z] {"timestamp":1792219287755,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:42:09.571Z] {"timestamp":1792219328196,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T06:42:09.571Z] {"timestamp":1792219328197,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T06:42:09.956Z] {"timestamp":1792219325958,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-17T06:42:09.956Z] {"timestamp":1792219325958,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-17T06:48:27.181Z] {"timestamp":1792219705168,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:48:27.181Z] {"timestamp":1792219705185,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:48:27.181Z] {"timestamp":1792219705214,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:48:27.181Z] {"timestamp":1792219705332,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:49:18.538Z] {"timestamp":1792219756501,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:49:18.538Z] {"timestamp":1792219756519,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:49:18.538Z] {"timestamp":1792219756548,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:49:18.538Z] {"timestamp":1792219756726,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:51:15.786Z] {"timestamp":1792219873313,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:51:15.786Z] {"timestamp":1792219873320,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:51:15.786Z] {"timestamp":1792219873341,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T06:51:15.786Z] {"timestamp":1792219873538,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T06:54:05.016Z] {"timestamp":1792220040637,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T06:54:05.016Z] {"timestamp":1792220040849,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T06:54:05.016Z] {"timestamp":1792220041264,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:24:33.065Z] {"timestamp":1792221871055,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:24:33.065Z] {"timestamp":1792221871174,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:24:33.065Z] {"timestamp":1792221872001,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T07:24:37.067Z] {"timestamp":1792221875649,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:28:24.518Z] {"timestamp":1792222102365,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:28:24.518Z] {"timestamp":1792222102482,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:28:24.518Z] {"timestamp":1792222102537,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:28:24.518Z] {"timestamp":1792222102718,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T07:33:37.161Z] {"timestamp":1792222412809,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:33:37.161Z] {"timestamp":1792222412885,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:33:37.161Z] {"timestamp":1792222413115,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:36:02.656Z] {"timestamp":1792222558311,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:36:02.656Z] {"timestamp":1792222558590,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:36:02.656Z] {"timestamp":1792222558835,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:42:18.072Z] {"timestamp":1792222933374,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:42:18.072Z] {"timestamp":1792222933566,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:42:18.072Z] {"timestamp":1792222933915,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:42:19.764Z] {"timestamp":1792222935416,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:42:19.764Z] {"timestamp":1792222935740,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:42:19.764Z] {"timestamp":1792222935989,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:42:19.764Z] {"timestamp":1792222936155,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T07:43:16.077Z] {"timestamp":1792222991062,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:43:16.077Z] {"timestamp":1792222991245,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:43:16.077Z] {"timestamp":1792222991477,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:43:19.021Z] {"timestamp":1792222993918,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:43:19.021Z] {"timestamp":1792222994258,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:43:19.021Z] {"timestamp":1792222994515,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:43:29.955Z] {"timestamp":1792223005607,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:43:29.955Z] {"timestamp":1792223005693,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:43:29.955Z] {"timestamp":1792223005928,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T07:43:32.304Z] {"timestamp":1792223007950,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T07:43:32.304Z] {"timestamp":1792223008041,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T07:43:32.304Z] {"timestamp":1792223008274,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:06:34.473Z] {"timestamp":1792224392383,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:06:34.473Z] {"timestamp":1792224392467,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:06:36.302Z] {"timestamp":1792224394291,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:06:36.302Z] {"timestamp":1792224394345,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:06:36.302Z] {"timestamp":1792224394534,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T08:06:38.449Z] {"timestamp":1792224396685,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:06:40.301Z] {"timestamp":1792224399169,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:07:35.912Z] {"timestamp":1792224453842,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:07:35.912Z] {"timestamp":1792224454031,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:07:36.044Z] {"timestamp":1792224454034,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:07:36.044Z] {"timestamp":1792224454038,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:07:36.044Z] {"timestamp":1792224454194,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T08:07:36.044Z] {"timestamp":1792224455928,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:07:39.920Z] {"timestamp":1792224458190,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:12:09.579Z] {"timestamp":1792224674847,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T08:12:12.002Z] {"timestamp":1792224729927,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:12:12.002Z] {"timestamp":1792224730177,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:12:12.002Z] {"timestamp":1792224730408,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:17:06.879Z] {"timestamp":1792225024834,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:17:06.879Z] {"timestamp":1792225024878,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:17:06.879Z] {"timestamp":1792225025653,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:17:06.879Z] {"timestamp":1792225025753,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T08:17:09.121Z] {"timestamp":1792225027037,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:17:09.122Z] {"timestamp":1792225027122,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:17:09.122Z] {"timestamp":1792225027431,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:18:52.413Z] {"timestamp":1792225130357,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:18:52.413Z] {"timestamp":1792225130371,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:18:52.413Z] {"timestamp":1792225130382,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:18:52.413Z] {"timestamp":1792225130560,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T08:24:18.935Z] {"timestamp":1792225456834,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:24:18.935Z] {"timestamp":1792225456906,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:24:18.935Z] {"timestamp":1792225457136,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T08:28:57.065Z] {"timestamp":1792225734612,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T08:28:57.065Z] {"timestamp":1792225734743,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T08:28:57.065Z] {"timestamp":1792225735076,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T09:57:50.178Z] {"timestamp":1792231068155,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T09:57:50.178Z] {"timestamp":1792231068260,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T09:57:50.178Z] {"timestamp":1792231069068,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T09:57:50.178Z] {"timestamp":1792231069876,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T09:57:52.336Z] {"timestamp":1792231070156,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T09:57:52.336Z] {"timestamp":1792231070238,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T09:57:54.367Z] {"timestamp":1792231073757,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T10:05:35.356Z] {"timestamp":1792231533164,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T10:05:35.356Z] {"timestamp":1792231533260,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T10:05:35.356Z] {"timestamp":1792231533500,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T10:12:36.168Z] {"timestamp":1792231953425,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T10:12:36.168Z] {"timestamp":1792231953516,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T10:12:36.168Z] {"timestamp":1792231953766,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T10:12:36.168Z] {"timestamp":1792231954002,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T10:13:12.164Z] {"timestamp":1792231989918,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T10:13:12.164Z] {"timestamp":1792231990000,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T10:13:12.164Z] {"timestamp":1792231990350,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T10:39:03.569Z] {"timestamp":1792233541346,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T10:39:03.569Z] {"timestamp":1792233541434,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T10:39:03.569Z] {"timestamp":1792233541668,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T10:49:58.970Z] {"timestamp":1792234196749,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T10:49:58.970Z] {"timestamp":1792234196823,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T10:49:58.970Z] {"timestamp":1792234197052,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T11:11:01.904Z] {"timestamp":1792235459886,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T11:11:01.904Z] {"timestamp":1792235459900,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T11:11:01.904Z] {"timestamp":1792235459936,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T11:11:01.904Z] {"timestamp":1792235460079,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T11:17:14.540Z] {"timestamp":1792235832390,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T11:17:14.540Z] {"timestamp":1792235833218,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T11:17:14.540Z] {"timestamp":1792235833394,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T11:17:14.540Z] {"timestamp":1792235833429,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T11:17:45.755Z] {"timestamp":1792235863500,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T11:17:45.755Z] {"timestamp":1792235863585,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T11:17:45.755Z] {"timestamp":1792235863820,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T11:17:46.435Z] {"timestamp":1792235819915,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T11:38:27.940Z] {"timestamp":1792237107352,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T11:38:30.465Z] {"timestamp":1792237108148,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T11:38:30.465Z] {"timestamp":1792237108227,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T11:38:30.465Z] {"timestamp":1792237108463,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:07:27.271Z] {"timestamp":1792238844072,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:07:27.271Z] {"timestamp":1792238844324,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:07:27.271Z] {"timestamp":1792238844561,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:07:27.271Z] {"timestamp":1792238845792,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T12:34:12.841Z] {"timestamp":1792240450515,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:34:12.841Z] {"timestamp":1792240450599,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:34:12.841Z] {"timestamp":1792240451233,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:35:32.968Z] {"timestamp":1792240530646,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:35:32.968Z] {"timestamp":1792240530728,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:35:32.968Z] {"timestamp":1792240530958,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:41:22.116Z] {"timestamp":1792240879792,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:41:22.116Z] {"timestamp":1792240879870,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:41:22.116Z] {"timestamp":1792240880101,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:58:03.234Z] {"timestamp":1792241880902,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:58:03.234Z] {"timestamp":1792241881644,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:58:03.234Z] {"timestamp":1792241881880,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:58:04.222Z] {"timestamp":1792241882209,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T12:58:04.222Z] {"timestamp":1792241882254,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T12:58:04.222Z] {"timestamp":1792241882285,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T12:58:04.222Z] {"timestamp":1792241882374,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-17T12:58:46.475Z] {"timestamp":1792241877311,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T13:05:13.853Z] {"timestamp":1792242311507,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T13:05:13.853Z] {"timestamp":1792242311703,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T13:05:13.853Z] {"timestamp":1792242311957,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T13:07:33.155Z] {"timestamp":1792242450803,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T13:07:33.155Z] {"timestamp":1792242450886,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T13:07:33.155Z] {"timestamp":1792242451120,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T13:37:22.844Z] {"timestamp":1792244242104,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-17T13:37:25.278Z] {"timestamp":1792244242902,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T13:37:25.278Z] {"timestamp":1792244243156,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T13:37:25.278Z] {"timestamp":1792244243392,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T13:47:42.146Z] {"timestamp":1792244859749,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T13:47:42.146Z] {"timestamp":1792244859830,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T13:47:42.146Z] {"timestamp":1792244860062,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T14:15:00.379Z] {"timestamp":1792246497072,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-17T14:15:00.380Z] {"timestamp":1792246497628,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-17T14:15:00.380Z] {"timestamp":1792246497882,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-17T14:15:00.380Z] {"timestamp":1792246498778,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T00:40:13.632Z] {"timestamp":1792284011623,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:40:13.633Z] {"timestamp":1792284012251,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:40:13.633Z] {"timestamp":1792284012452,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T00:40:17.632Z] {"timestamp":1792284015785,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:40:22.466Z] {"timestamp":1792284020457,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:40:22.466Z] {"timestamp":1792284020471,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:40:22.466Z] {"timestamp":1792284020496,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:40:22.466Z] {"timestamp":1792284020666,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T00:42:18.076Z] {"timestamp":1792284135907,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:42:18.076Z] {"timestamp":1792284135925,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:42:18.076Z] {"timestamp":1792284135955,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:42:18.076Z] {"timestamp":1792284136152,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T00:42:50.105Z] {"timestamp":1792284168113,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:42:50.105Z] {"timestamp":1792284168195,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:42:50.105Z] {"timestamp":1792284168428,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:42:52.780Z] {"timestamp":1792284170816,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:42:52.780Z] {"timestamp":1792284170888,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:42:52.780Z] {"timestamp":1792284171121,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:47:29.289Z] {"timestamp":1792284447272,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T00:47:29.289Z] {"timestamp":1792284447327,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T00:47:29.289Z] {"timestamp":1792284447375,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T00:47:29.289Z] {"timestamp":1792284447495,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T01:09:26.200Z] {"timestamp":1792285765868,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T01:09:28.952Z] {"timestamp":1792285766914,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T01:09:28.952Z] {"timestamp":1792285767262,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T01:09:28.952Z] {"timestamp":1792285767551,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T01:50:19.479Z] {"timestamp":1792288217294,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T01:50:19.479Z] {"timestamp":1792288217298,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T01:50:19.479Z] {"timestamp":1792288217312,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T01:50:19.479Z] {"timestamp":1792288217486,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T01:59:26.127Z] {"timestamp":1792288764086,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T01:59:26.127Z] {"timestamp":1792288764172,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T01:59:26.127Z] {"timestamp":1792288764408,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T02:38:22.919Z] {"timestamp":1792291100859,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T02:38:22.919Z] {"timestamp":1792291100946,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T02:38:22.919Z] {"timestamp":1792291101179,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:20:47.555Z] {"timestamp":1792293645446,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:20:47.555Z] {"timestamp":1792293646141,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:20:47.555Z] {"timestamp":1792293646374,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:20:53.533Z] {"timestamp":1792293651444,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:20:53.533Z] {"timestamp":1792293651526,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:20:53.533Z] {"timestamp":1792293651760,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:21:02.664Z] {"timestamp":1792293660456,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:21:02.664Z] {"timestamp":1792293660487,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:21:02.664Z] {"timestamp":1792293660518,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:21:02.664Z] {"timestamp":1792293660744,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T03:30:00.049Z] {"timestamp":1792294198032,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:30:00.049Z] {"timestamp":1792294198068,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:30:00.049Z] {"timestamp":1792294198102,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:30:00.049Z] {"timestamp":1792294198250,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T03:49:33.846Z] {"timestamp":1792295373262,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T03:49:37.336Z] {"timestamp":1792295374187,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:49:37.336Z] {"timestamp":1792295374359,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:49:37.336Z] {"timestamp":1792295374590,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:56:08.997Z] {"timestamp":1792295766976,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:56:08.997Z] {"timestamp":1792295767010,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:56:08.997Z] {"timestamp":1792295767040,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T03:56:08.997Z] {"timestamp":1792295767185,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T03:58:55.227Z] {"timestamp":1792295933069,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T03:58:55.227Z] {"timestamp":1792295933264,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T03:58:55.227Z] {"timestamp":1792295934056,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:03:27.999Z] {"timestamp":1792296205987,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:03:27.999Z] {"timestamp":1792296206004,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:03:27.999Z] {"timestamp":1792296206070,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:03:27.999Z] {"timestamp":1792296206236,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T04:07:23.643Z] {"timestamp":1792296443189,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T04:07:26.083Z] {"timestamp":1792296443933,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:07:26.083Z] {"timestamp":1792296444128,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:07:26.083Z] {"timestamp":1792296444360,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:14:16.433Z] {"timestamp":1792296854413,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:14:16.433Z] {"timestamp":1792296854448,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:14:16.433Z] {"timestamp":1792296854485,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:14:16.433Z] {"timestamp":1792296854655,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T04:16:17.944Z] {"timestamp":1792296975786,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:16:17.944Z] {"timestamp":1792296975796,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:16:17.944Z] {"timestamp":1792296975812,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:16:17.944Z] {"timestamp":1792296976008,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T04:17:49.363Z] {"timestamp":1792297068883,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T04:17:52.069Z] {"timestamp":1792297069926,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:17:52.069Z] {"timestamp":1792297070028,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:17:52.069Z] {"timestamp":1792297070370,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:17:55.328Z] {"timestamp":1792297073194,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:17:55.328Z] {"timestamp":1792297073203,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:17:55.328Z] {"timestamp":1792297073473,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:30:52.946Z] {"timestamp":1792297850793,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:30:52.946Z] {"timestamp":1792297851179,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:30:52.946Z] {"timestamp":1792297851410,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:45:32.785Z] {"timestamp":1792298730720,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:45:32.785Z] {"timestamp":1792298731075,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:45:32.785Z] {"timestamp":1792298731425,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:45:32.785Z] {"timestamp":1792298731718,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T04:46:08.793Z] {"timestamp":1792298767842,"level":"DEBUG","args":["[vite]","hot updated: /src/pages/PreviewWorkspacePage.tsx"],"stack":null}
+[2026-10-18T04:46:08.793Z] {"timestamp":1792298767843,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-18T04:46:10.735Z] {"timestamp":1792298769978,"level":"DEBUG","args":["[vite]","hot updated: /src/index.css"],"stack":null}
+[2026-10-18T04:46:50.522Z] {"timestamp":1792298808509,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:46:50.522Z] {"timestamp":1792298808538,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:46:50.522Z] {"timestamp":1792298808569,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T04:46:50.522Z] {"timestamp":1792298808627,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T04:50:27.300Z] {"timestamp":1792299026765,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T04:50:29.753Z] {"timestamp":1792299027581,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T04:50:29.753Z] {"timestamp":1792299027662,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T04:50:29.753Z] {"timestamp":1792299027893,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:09:22.290Z] {"timestamp":1792300161947,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T05:09:25.409Z] {"timestamp":1792300163169,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:09:25.409Z] {"timestamp":1792300163400,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:09:25.409Z] {"timestamp":1792300163639,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:09:46.422Z] {"timestamp":1792300184230,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:09:46.422Z] {"timestamp":1792300184311,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:09:46.422Z] {"timestamp":1792300184556,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:09:48.662Z] {"timestamp":1792300186473,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:09:48.662Z] {"timestamp":1792300186789,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:09:48.662Z] {"timestamp":1792300187019,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:24:38.669Z] {"timestamp":1792301077293,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T05:24:41.152Z] {"timestamp":1792301078946,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:24:41.152Z] {"timestamp":1792301079125,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:24:41.152Z] {"timestamp":1792301079360,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:32:59.931Z] {"timestamp":1792301577922,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:32:59.931Z] {"timestamp":1792301577961,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:32:59.931Z] {"timestamp":1792301578000,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T05:32:59.931Z] {"timestamp":1792301578137,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T05:38:01.434Z] {"timestamp":1792301881037,"level":"LOG","args":["[vite] server connection lost. Polling for restart..."],"stack":null}
+[2026-10-18T05:38:04.203Z] {"timestamp":1792301881964,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T05:38:04.203Z] {"timestamp":1792301882047,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T05:38:04.203Z] {"timestamp":1792301882278,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T08:41:31.581Z] {"timestamp":1792312889204,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T08:41:31.581Z] {"timestamp":1792312889782,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T08:41:31.581Z] {"timestamp":1792312890017,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T08:41:33.811Z] {"timestamp":1792312891382,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T08:41:33.811Z] {"timestamp":1792312891435,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T08:41:33.811Z] {"timestamp":1792312891665,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T08:41:34.873Z] {"timestamp":1792312892857,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T08:41:34.873Z] {"timestamp":1792312892915,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T08:41:34.873Z] {"timestamp":1792312893004,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
+[2026-10-18T08:41:34.873Z] {"timestamp":1792312894779,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T08:43:00.621Z] {"timestamp":1792312978263,"level":"DEBUG","args":["[Manus] Debug collector initialized (no rrweb, UI events only)"],"stack":null}
+[2026-10-18T08:43:00.621Z] {"timestamp":1792312978565,"level":"DEBUG","args":["[vite] connecting..."],"stack":null}
+[2026-10-18T08:43:00.621Z] {"timestamp":1792312978799,"level":"DEBUG","args":["[vite] connected."],"stack":null}
+[2026-10-18T08:43:00.621Z] {"timestamp":1792312979153,"level":"INFO","args":["%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools","font-weight:bold"],"stack":null}
