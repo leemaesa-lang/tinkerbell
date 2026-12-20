@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createBusinessApi } from "./client";
 import { BusinessApiError } from "./errors";
 import { createLocalMockAdapter, LOCAL_API_MOCK_STORAGE_KEY, LOCAL_MOCK_COUPON_ID, LOCAL_MOCK_STORE_ID } from "./localMockAdapter";
-import { parseCoupon } from "./validators";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -16,12 +15,7 @@ const validNewCoupon = {
   description: "로컬 API mock 테스트",
   discountType: "percent" as const,
   discountValue: 10,
-  targetMode: "region" as const,
-  targetScope: "dong" as const,
-  targetAreaLevel: null,
-  targetDistrictCode: null,
-  targetDongCodes: ["1168064000"],
-  targetRegionCodes: ["1168064000"],
+  targetRegionCodes: ["11000"],
   radiusKm: 5 as const,
   distributionMultiplier: 3 as const,
   gender: "all" as const,
@@ -45,83 +39,9 @@ describe("Business API client", () => {
     expect(api.getMode()).toBe("mock");
     expect(created.id).toBe("created-coupon-1");
     expect(created.status).toBe("draft");
-    expect(created.targetScope).toBe("dong");
-    expect(created.targetDongCodes).toEqual(["1168064000"]);
     expect(created.disclaimer).toBe("주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.");
     expect(replay.id).toBe(created.id);
     expect(storage.getItem(LOCAL_API_MOCK_STORAGE_KEY)).not.toBeNull();
-  });
-
-  it("creates only special coupons with the exact store_radius 5 km contract", async () => {
-    const api = createBusinessApi({ baseUrl: "", mockAdapter: createLocalMockAdapter({ storage: new MemoryStorage() }) });
-    const specialInput = {
-      ...validNewCoupon,
-      idempotencyKey: "00000000-0000-4000-8000-000000000003",
-      couponType: "special" as const,
-      targetMode: "store_radius" as const,
-      targetScope: null,
-      targetAreaLevel: null,
-      targetDistrictCode: null,
-      targetDongCodes: [],
-      targetRegionCodes: [],
-      radiusKm: 5 as const,
-    };
-    const created = await api.createCoupon(LOCAL_MOCK_STORE_ID, specialInput);
-    expect(created).toMatchObject({ targetMode: "store_radius", targetScope: null, targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [], targetRegionCodes: [], radiusKm: 5, couponType: "special" });
-    expect(parseCoupon(created)).toMatchObject({ targetMode: "store_radius", couponType: "special", targetScope: null, targetDongCodes: [], radiusKm: 5 });
-
-    const invalidModes = [
-      { ...specialInput, idempotencyKey: "00000000-0000-4000-8000-000000000004", couponType: "discount" },
-      { ...specialInput, idempotencyKey: "00000000-0000-4000-8000-000000000005", radiusKm: 10 },
-      { ...validNewCoupon, idempotencyKey: "00000000-0000-4000-8000-000000000006", couponType: "special" },
-    ];
-    for (const input of invalidModes) {
-      await expect(async () => api.createCoupon(LOCAL_MOCK_STORE_ID, input as never)).rejects.toMatchObject({ status: 400, code: "invalid_coupon" });
-    }
-  });
-
-  it("rejects invalid target combinations, none, non-canonical dong IDs, and empty legacy choices before sending", async () => {
-    let requests = 0;
-    const api = createBusinessApi({
-      baseUrl: "https://api.example.test",
-      getAccessToken: () => "short-lived-test-token",
-      fetchImpl: async () => {
-        requests += 1;
-        return new Response(JSON.stringify({ data: {} }), { status: 200 });
-      },
-    });
-    const invalidTargets = [
-      { ...validNewCoupon, targetScope: "district", targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [], targetRegionCodes: [] },
-      { ...validNewCoupon, targetScope: "none", targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [], targetRegionCodes: [] },
-      { ...validNewCoupon, targetDongCodes: ["11000"], targetRegionCodes: ["11000"] },
-      { ...validNewCoupon, targetScope: "nationwide", targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [], targetRegionCodes: [] },
-    ];
-    for (const input of invalidTargets) {
-      await expect(async () => api.createCoupon("store-1", input as never)).rejects.toMatchObject({ status: 400, code: "invalid_coupon" });
-    }
-    expect(requests).toBe(0);
-  });
-
-  it("projects legacy empty mock targeting as none without rewriting stored mock state", async () => {
-    const seedAdapter = createLocalMockAdapter({ storage: new MemoryStorage(), now: () => new Date("2026-10-16T00:00:00.000Z") });
-    const [seed] = await seedAdapter.listCoupons(LOCAL_MOCK_STORE_ID);
-    const legacyCoupon = { ...seed, targetRegionCodes: [] } as Record<string, unknown>;
-    delete legacyCoupon.targetScope;
-    delete legacyCoupon.targetAreaLevel;
-    delete legacyCoupon.targetDistrictCode;
-    delete legacyCoupon.targetDongCodes;
-    delete legacyCoupon.targetMode;
-    expect(parseCoupon(legacyCoupon).targetMode).toBe("region");
-    const stored = JSON.stringify({ version: 1, coupons: [legacyCoupon], usages: [] });
-    const storage = new MemoryStorage();
-    storage.setItem(LOCAL_API_MOCK_STORAGE_KEY, stored);
-    const adapter = createLocalMockAdapter({ storage });
-
-    const [projected] = await adapter.listCoupons(LOCAL_MOCK_STORE_ID);
-
-    expect(projected.targetScope).toBe("none");
-    expect(projected.targetRegionCodes).toEqual([]);
-    expect(storage.getItem(LOCAL_API_MOCK_STORAGE_KEY)).toBe(stored);
   });
 
   it("hashes the demo PIN, verifies it, and makes a replayed redemption idempotent without charging money", async () => {

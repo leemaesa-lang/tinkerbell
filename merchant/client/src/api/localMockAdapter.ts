@@ -14,16 +14,6 @@ import type {
   SendSmsInput,
 } from "./contracts";
 import { REQUIRED_COUPON_DISCLAIMER } from "./contracts";
-import {
-  couponRegionTargetFromLegacyCodes,
-  couponRegionTargetToLegacyCodes,
-  createNationwideCouponTarget,
-  createNoneCouponTarget,
-  createStoreRadiusCouponTarget,
-  isCouponRegionTarget,
-  isCouponStoreRadiusTarget,
-  normalizeCouponRegionTarget,
-} from "../../../../packages/region-picker/src/coupon-target";
 
 export const LOCAL_API_MOCK_STORAGE_KEY = "tinkerbell-business-api-mock-v1";
 export const LOCAL_MOCK_STORE_ID = "mock-store";
@@ -82,7 +72,6 @@ function isoAfterDays(days: number, now: Date): string {
 }
 
 function seedState(now: Date): LocalState {
-  const target = createNationwideCouponTarget();
   return {
     version: 1,
     coupons: [{
@@ -90,12 +79,9 @@ function seedState(now: Date): LocalState {
       storeId: LOCAL_MOCK_STORE_ID,
       title: "데모 매장 10% 할인",
       description: "API 연결을 확인하기 위한 로컬 목업 쿠폰입니다.",
-      couponType: "discount",
       discountType: "percent",
       discountValue: 10,
-      targetMode: "region",
-      ...target,
-      targetRegionCodes: couponRegionTargetToLegacyCodes(target),
+      targetRegionCodes: [],
       radiusKm: 5,
       distributionMultiplier: 3,
       gender: "all",
@@ -120,26 +106,6 @@ function seedState(now: Date): LocalState {
 
 function safeClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function projectLocalCoupon(value: unknown): BusinessCoupon {
-  const record = typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
-  const storedRegionCodes = record.targetRegionCodes;
-  if (record.targetMode === "store_radius") {
-    if (isCouponStoreRadiusTarget(record, record.couponType) && Array.isArray(storedRegionCodes) && storedRegionCodes.length === 0) {
-      return { ...record, ...createStoreRadiusCouponTarget(), targetRegionCodes: [] } as unknown as BusinessCoupon;
-    }
-    return { ...record, ...createNoneCouponTarget(), targetMode: "region", targetRegionCodes: [] } as unknown as BusinessCoupon;
-  }
-  let target;
-  try {
-    if (record.targetMode !== undefined && record.targetMode !== "region") throw new TypeError("쿠폰 타깃 모드가 유효하지 않습니다.");
-    if (isCouponRegionTarget(record, { allowNone: true })) target = normalizeCouponRegionTarget(record, { allowNone: true });
-    else target = couponRegionTargetFromLegacyCodes(record.targetRegionCodes, { emptyScope: "none", allowNone: true });
-  } catch {
-    target = createNoneCouponTarget();
-  }
-  return { ...record, ...target, targetMode: "region", targetRegionCodes: couponRegionTargetToLegacyCodes(target) } as unknown as BusinessCoupon;
 }
 
 function randomHexSalt(): string {
@@ -234,35 +200,11 @@ export function createLocalMockAdapter(options: LocalMockAdapterOptions = {}): B
 
   return {
     async listCoupons(storeId) {
-      return safeClone(state.coupons.filter((coupon) => coupon.storeId === storeId).map(projectLocalCoupon));
+      return safeClone(state.coupons.filter((coupon) => coupon.storeId === storeId));
     },
 
     async createCoupon(storeId, input: CreateCouponInput) {
       requireIdempotencyKey(input.idempotencyKey);
-      if (!Array.isArray(input.targetRegionCodes) || !input.targetRegionCodes.every((code) => typeof code === "string")) {
-        throw new BusinessApiError(400, "invalid_coupon", "대상 지역 코드가 유효하지 않습니다.");
-      }
-      let target;
-      if (input.targetMode === "store_radius") {
-        if (input.couponType !== "special" || input.radiusKm !== 5 || input.targetRegionCodes.length !== 0 || !isCouponStoreRadiusTarget(input, input.couponType)) {
-          throw new BusinessApiError(400, "invalid_coupon", "당일 특가 반경 타깃은 special, 반경 5km, null 지역 필드와 빈 코드만 허용됩니다.");
-        }
-        target = createStoreRadiusCouponTarget();
-      } else if (input.targetMode === "region") {
-        if (input.couponType === "special" || !isCouponRegionTarget(input)) throw new BusinessApiError(400, "invalid_coupon", "대상 지역 스코프와 코드 조합이 유효하지 않습니다.");
-        try {
-          target = { ...normalizeCouponRegionTarget(input), targetMode: "region" as const };
-        } catch {
-          throw new BusinessApiError(400, "invalid_coupon", "대상 지역 스코프와 코드 조합이 유효하지 않습니다.");
-        }
-      } else {
-        throw new BusinessApiError(400, "invalid_coupon", "쿠폰 타깃 모드가 유효하지 않습니다.");
-      }
-      if (target.targetMode === "region" && target.targetScope === "none") throw new BusinessApiError(400, "invalid_coupon", "지역 타깃 없음은 사업자 쿠폰 생성에 사용할 수 없습니다.");
-      const targetRegionCodes = target.targetMode === "store_radius" ? [] : couponRegionTargetToLegacyCodes(target);
-      if (targetRegionCodes.length !== input.targetRegionCodes.length || targetRegionCodes.some((code, index) => code !== input.targetRegionCodes[index])) {
-        throw new BusinessApiError(400, "invalid_coupon", "명시적 지역 타깃과 호환 대상 지역 코드가 일치하지 않습니다.");
-      }
       const key = `coupon:create:${storeId}:${input.idempotencyKey}`;
       const existing = duplicateCoupon(key);
       if (existing) return safeClone(existing);
@@ -273,11 +215,9 @@ export function createLocalMockAdapter(options: LocalMockAdapterOptions = {}): B
         title: input.title.trim(),
         description: input.description.trim(),
         ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
-        ...(input.couponType ? { couponType: input.couponType } : {}),
         discountType: input.discountType,
         discountValue: input.discountValue,
-        ...target,
-        targetRegionCodes,
+        targetRegionCodes: [...input.targetRegionCodes],
         radiusKm: input.radiusKm,
         distributionMultiplier: input.distributionMultiplier,
         gender: input.gender ?? "all",

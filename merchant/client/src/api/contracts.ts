@@ -1,32 +1,18 @@
 export const REQUIRED_COUPON_DISCLAIMER = "주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.";
 
 export type BusinessApiMode = "remote" | "mock";
-export type { CentralMemberBenefitSummary } from "../../../../shared/bridge-contracts";
 export type CouponStatus = "draft" | "active" | "paused" | "closed" | "expired";
 export type CouponDiscountType = "percent" | "amount" | "service";
 export type CouponRadiusKm = 1 | 5 | 10 | 15;
 export type CouponDistributionMultiplier = 3 | 4 | 5;
 export type CouponTargetGender = "all" | "male" | "female";
-export type CouponTargetScope = "nationwide" | "district" | "dong" | "none";
-export type CouponTargetAreaLevel = "sido" | "sigungu" | null;
-export type CouponTargetMode = "region" | "store_radius";
-export type CouponBusinessType = "special" | "discount" | "trial" | "hq_free" | "meetup";
 
-export interface CouponTargetFields {
-  targetMode: CouponTargetMode;
-  targetScope: CouponTargetScope | null;
-  targetAreaLevel: CouponTargetAreaLevel;
-  targetDistrictCode: string | null;
-  targetDongCodes: string[];
-}
-
-export interface BusinessCoupon extends CouponTargetFields {
+export interface BusinessCoupon {
   id: string;
   storeId: string;
   title: string;
   description: string;
   imageUrl?: string | null;
-  couponType?: CouponBusinessType;
   discountType: CouponDiscountType;
   discountValue: number;
   targetRegionCodes: string[];
@@ -46,12 +32,11 @@ export interface BusinessCoupon extends CouponTargetFields {
   updatedAt: string;
 }
 
-export interface CreateCouponInput extends CouponTargetFields {
+export interface CreateCouponInput {
   idempotencyKey: string;
   title: string;
   description: string;
   imageUrl?: string | null;
-  couponType?: CouponBusinessType;
   discountType: CouponDiscountType;
   discountValue: number;
   targetRegionCodes: string[];

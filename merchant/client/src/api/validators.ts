@@ -1,22 +1,10 @@
 import { REQUIRED_COUPON_DISCLAIMER } from "./contracts";
 import { BusinessApiError } from "./errors";
-import {
-  couponRegionTargetFromLegacyCodes,
-  couponRegionTargetToLegacyCodes,
-  createNoneCouponTarget,
-  createStoreRadiusCouponTarget,
-  isCouponRegionTarget,
-  isCouponStoreRadiusTarget,
-  normalizeCouponRegionTarget,
-} from "../../../../packages/region-picker/src/coupon-target";
-import type { CouponRegionTarget, CouponStoreRadiusTarget } from "../../../../packages/region-picker/src/coupon-target";
 import type {
   BusinessCoupon,
-  CouponBusinessType,
   BusinessSubscription,
   CouponDiscountType,
   CouponStatus,
-  CouponTargetMode,
   CouponUsage,
   CouponUsageFee,
   NotificationResult,
@@ -98,45 +86,6 @@ export function parseCoupon(value: unknown): BusinessCoupon {
   const startsAt = dateTimeField(record.startsAt, "coupon.startsAt");
   const endsAt = dateTimeField(record.endsAt, "coupon.endsAt");
   if (Date.parse(endsAt) <= Date.parse(startsAt)) return invalid("coupon.endsAt");
-  const legacyTargetCodes = stringArrayField(record.targetRegionCodes, "coupon.targetRegionCodes");
-  const targetMode: CouponTargetMode = record.targetMode === undefined
-    ? "region"
-    : enumField(record.targetMode, ["region", "store_radius"] as const, "coupon.targetMode");
-  const couponType = record.couponType === undefined
-    ? undefined
-    : enumField(record.couponType, ["special", "discount", "trial", "hq_free", "meetup"] as const, "coupon.couponType") as CouponBusinessType;
-  const targetFields = ["targetScope", "targetAreaLevel", "targetDistrictCode", "targetDongCodes"] as const;
-  const hasAnyTargetField = targetFields.some((field) => Object.hasOwn(record, field));
-  const hasAllTargetFields = targetFields.every((field) => Object.hasOwn(record, field));
-  let target: CouponRegionTarget | CouponStoreRadiusTarget;
-  if (targetMode === "store_radius") {
-    if (!isCouponStoreRadiusTarget({ ...record }, couponType) || legacyTargetCodes.length !== 0) return invalid("coupon.target");
-    target = createStoreRadiusCouponTarget();
-  } else {
-    if (hasAnyTargetField && !hasAllTargetFields) return invalid("coupon.target");
-    if (hasAllTargetFields) {
-      const rawTarget = {
-        targetScope: record.targetScope,
-        targetAreaLevel: record.targetAreaLevel,
-        targetDistrictCode: record.targetDistrictCode,
-        targetDongCodes: record.targetDongCodes,
-      };
-      if (!isCouponRegionTarget(rawTarget, { allowNone: true })) return invalid("coupon.target");
-      target = normalizeCouponRegionTarget(rawTarget, { allowNone: true });
-      const projectedCodes = couponRegionTargetToLegacyCodes(target);
-      if (projectedCodes.length !== legacyTargetCodes.length || projectedCodes.some((code, index) => code !== legacyTargetCodes[index])) {
-        return invalid("coupon.targetRegionCodes");
-      }
-    } else {
-      try {
-        target = couponRegionTargetFromLegacyCodes(legacyTargetCodes, { emptyScope: "none", allowNone: true });
-      } catch {
-        // Legacy persisted data must not become nationwide when its targeting is missing or corrupt.
-        target = createNoneCouponTarget();
-      }
-    }
-  }
-  const canonicalTargetCodes = targetMode === "store_radius" ? [] : couponRegionTargetToLegacyCodes(target);
 
   return {
     id: stringField(record.id, "coupon.id", 1),
@@ -144,12 +93,9 @@ export function parseCoupon(value: unknown): BusinessCoupon {
     title: stringField(record.title, "coupon.title", 1),
     description: stringField(record.description, "coupon.description"),
     ...(imageUrl !== undefined ? { imageUrl } : {}),
-    ...(couponType ? { couponType } : {}),
     discountType,
     discountValue: integerField(record.discountValue, "coupon.discountValue"),
-    ...target,
-    targetMode,
-    targetRegionCodes: canonicalTargetCodes,
+    targetRegionCodes: stringArrayField(record.targetRegionCodes, "coupon.targetRegionCodes"),
     radiusKm,
     distributionMultiplier,
     gender,

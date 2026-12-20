@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { PopupAdOverlay } from "../../../shared/PopupAdOverlay";
 import type * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -10,33 +9,15 @@ import {
   Phone, Play, Plus, Search, Settings, ShieldCheck, Sparkles, Store, Tag, Ticket,
   TicketCheck, TicketPercent, TrendingUp, Users, Video, Volume2, VolumeX, Wallet, X, XCircle,
 } from "lucide-react";
-import { adminRegions, couponRegionTargetFromLegacyCodes, couponRegionTargetLabel, couponRegionTargetToLegacyCodes, createDongCouponTarget, createStoreRadiusCouponTarget, findAdminRegionByCode, findCouponTargetArea, isCouponRegionTarget, NATIONWIDE_REGION_TARGET_CODE, normalizeCouponRegionTarget, RegionPicker, RegionSelectionSheet, RegionSelectionSheetShell, RegionTargetPicker, roadNamesForTown, searchAdminRegions, type CouponRegionTarget, type CouponStoreRadiusTarget, type CouponTargetMode } from "@tinkerbell/region-picker";
+import { adminRegions, districtRegionTargetCode, findAdminRegionByCode, NATIONWIDE_REGION_TARGET_CODE, RegionPicker, roadNamesForTown, searchAdminRegions } from "@tinkerbell/region-picker";
 import { startLogin } from "./const";
 import { useAuth } from "./_core/hooks/useAuth";
 import { trpc } from "./lib/trpc";
-import { getPreviewStoreBenefitSummary } from "./api/client";
-import { calculateFreeCouponBenefitKrw, HQ_REVIEW_MINIMUM_BENEFIT_KRW, summarizeMonthlyFreeCouponQuota, SUBSCRIPTION_FREE_COUPON_BENEFIT_LIMIT_KRW } from "../../../shared/free-distribution-policy";
 import { isSpecialCouponCutoffFuture, resolveSpecialCouponDuration } from "./lib/special-coupon-date";
-import type { CentralBusinessCouponView, CentralBusinessFreeCouponQuotaView, CentralBusinessStoreView, CentralMemberBenefitSummary, CentralPartnerSettlementSummary, CouponFreeDistributionMode } from "../../../shared/bridge-contracts";
-import { getPreviewCouponStatusLabel, toMerchantPreviewCouponStatus } from "./lib/preview-bridge-coupons";
-import { getPreviewMerchantSession, MERCHANT_PREVIEW_STORE_ID } from "./lib/preview-merchant-session";
-import { resolvePreviewCentralMockOrigin } from "./lib/preview-central-origin";
-import { canUseStoreOperations, shouldRedirectToBusinessInfoSettings } from "./lib/business-profile-gate";
-import { SettlementManagementModal, SettlementWalletPanel } from "./components/SettlementWalletPanel";
-import { PartnerApplicationSettings } from "./components/PartnerApplicationSettings";
-import { MerchantCreditRefundRequest } from "./components/MerchantCreditRefundRequest";
-import { MerchantSupportRequest } from "./components/MerchantSupportRequest";
-import { StoreFacilityAccordion } from "./components/StoreFacilityAccordion";
-import { FreeDistributionModeSelector } from "./components/coupons/FreeDistributionModeSelector";
-import { MerchantAppNotificationCenter, type MerchantSubscriptionView } from "./components/notifications/MerchantAppNotificationCenter";
-import { liveStoreCategoryOptions, normalizeStoreCategory as canonicalStoreCategory, normalizeStoreSubcategory, isPreviewOnlyStoreCategory, resolveStoreAdultOnly, OTHER_STORE_CATEGORY, STANDARD_STORE_CATEGORIES, STORE_CATEGORY_OPTIONS, STORE_CATEGORY_SUBCATEGORIES, type StoreCategory } from "../../../shared/store-category";
 
-const LIVE_STORE_CATEGORY_OPTIONS = liveStoreCategoryOptions();
-const getMerchantPopupSessionToken = async (apiBaseUrl: string) => (await getPreviewMerchantSession(apiBaseUrl.replace(/\/api\/?$/, ""))).sessionToken;
-
-type TabId = "home" | "reservations" | "coupons" | "my" | "stores" | "supporters" | "finance" | "campaigns" | "business" | "help" | "account";
+type TabId = "home" | "reservations" | "coupons" | "pin" | "my" | "stores" | "supporters" | "finance" | "campaigns" | "business" | "help" | "account";
 type LiveTabId = "home" | "reservations" | "coupons" | "pin" | "trials" | "wallet" | "settings" | "help";
-type CouponStatus = "draft" | "active" | "paused" | "ended" | "closed" | "pending_review" | "pending_approval" | "rejected";
+type CouponStatus = "active" | "paused" | "ended" | "closed";
 type ClaimStatus = "available" | "redeemed" | "expired" | "closed";
 type BookingStatus = "pending" | "approved" | "visited" | "no_show" | "cancelled" | "declined";
 type OperatingStatus = "open" | "break" | "closed";
@@ -45,11 +26,10 @@ type CouponMediaRecord = { id: string; kind: "image" | "video"; name: string; da
 type CouponMediaSelection = CouponMediaRecord & { previewUrl: string; file?: File };
 type CouponGalleryItem = { id: string; kind: "image" | "video"; name: string; src: string; posterDataUrl?: string; durationSeconds?: number; unavailable?: boolean };
 type CouponPhotoGallery = { title: string; items: CouponGalleryItem[]; activeIndex: number };
-type CouponTargetRegion = { code: string; province: string; district: string; dong: string; nationwide?: boolean; districtWhole?: boolean; provinceWhole?: boolean };
-type StoreBusinessSector = StoreCategory;
+type CouponTargetRegion = { code: string; province: string; district: string; dong: string; nationwide?: boolean; districtWhole?: boolean };
+type StoreBusinessSector = "음식" | "카페" | "골프" | "운동" | "뷰티" | "생활" | "병원";
 type StoreRecord = {
-  id: string; storePublicId?: string; name: string; category: string; businessType: string; businessSector?: StoreBusinessSector; businessMajorType?: string; businessNo: string;
-  isAdultOnly?: boolean;
+  id: string; name: string; category: string; businessType: string; businessSector?: StoreBusinessSector; businessMajorType?: string; businessNo: string;
   certificateName: string; phone: string; province: string; district: string; dong: string;
   dongCode: string; address: string; detailAddress: string; postalCode?: string; jibunAddress?: string; legalDongCode?: string; latitude: number; longitude: number;
   heroImage: string; photos: string[]; naverUrl: string; googleUrl: string; radiusKm: number;
@@ -66,17 +46,17 @@ const TRIAL_CHANNEL_STATS_BY_CHANNEL: Record<CouponReviewChannel, string> = {
 };
 type CouponUsageType = "visit_takeout" | "visit_only" | "takeout_only" | "all";
 type CouponRecord = {
-  id: string; centralPublicId?: string; adminOnlyDistribution?: boolean; freeDistributionStatus?: "not_required" | "pending_review" | "approved" | "rejected" | "sent"; notificationCount?: number; storeId: string; title: string; description: string; image: string; media?: CouponMediaRecord[]; usageType?: CouponUsageType;
+  id: string; centralPublicId?: string; storeId: string; title: string; description: string; image: string; media?: CouponMediaRecord[]; usageType?: CouponUsageType;
   discountMode: CouponMode; discountValue: number; originalPrice: number; serviceGift: string;
   minimumSpend: number; dailyLimit: number; startDate: string; endDate: string; quantity: number; remaining: number;
   distributionQuantity?: number; distributionMultiplier?: 3 | 4 | 5; usedCount?: number;
-  targetDong: string; targetRegions?: CouponTargetRegion[]; targetMode?: CouponTargetMode; targetScope?: CouponRegionTarget["targetScope"] | null; targetAreaLevel?: CouponRegionTarget["targetAreaLevel"]; targetDistrictCode?: string | null; targetDongCodes?: string[]; radiusKm: number; pin: string; status: CouponStatus; createdAt: string; archiveDeletedAt?: string;
-  targetGender?: CouponGenderTarget; targetAges?: CouponAgeTarget[]; couponType?: CouponType; minorRestricted?: boolean; isAdultOnly?: boolean; adultApprovalStatus?: "not_required" | "pending_approval" | "approved" | "rejected"; adultApprovalRejectionReason?: string | null; specialDiscountAmount?: number;
+  targetDong: string; targetRegions?: CouponTargetRegion[]; radiusKm: number; pin: string; status: CouponStatus; createdAt: string; archiveDeletedAt?: string;
+  targetGender?: CouponGenderTarget; targetAges?: CouponAgeTarget[]; couponType?: CouponType; specialDiscountAmount?: number;
   specialCutoffTime?: string;
   specialValidityDays?: 1 | 2;
   trialBenefit?: string; trialRecruitmentCount?: number; trialReviewChannels?: CouponReviewChannel[]; trialCustomReviewChannel?: string; trialReviewMission?: string;
   hqProductName?: string; hqShipmentCount?: number; reservedBudget?: number;
-  alwaysActive?: boolean; meetupBenefitMode?: "discount" | "service"; meetupServiceBenefit?: string; facilityTags?: string[]; freeDistributionMode?: CouponFreeDistributionMode | null;
+  alwaysActive?: boolean; meetupBenefitMode?: "discount" | "service"; meetupServiceBenefit?: string;
 };
 type ClaimRecord = {
   id: string; couponId: string; storeId: string; customer: string; phone: string;
@@ -97,34 +77,7 @@ type TrialApplicationRecord = {
   id: string; campaignId: string; storeId: string; nickname: string; profileNickname: string; phone: string; submittedAt: string;
   channels: CouponReviewChannel[]; channelStats: string[]; customChannel?: string; preferredDate: string; preferredTime: string; preferredEndTime: string;
   motivation: string; status: TrialApplicationStatus; consumerStatus?: ConsumerTrialApplicationStatus; chatMessages?: TrialChatMessageRecord[];
-  centralPublicId?: string; centralCampaignTitle?: string;
 };
-type CentralPreviewTrialApplication = {
-  publicId: string; campaignPublicId: string; campaignTitle: string; storePublicId: string; storeName: string; nickname: string;
-  channels: string[]; preferredDate: string; preferredTime: string; motivation: string;
-  status: "pending" | "selected" | "rejected" | "visited" | "closed"; chatPublicId: string | null; createdAt: string; reviewedAt: string | null;
-};
-type CentralPreviewTrialCampaign = { publicId: string; title: string; recruitmentGoal: number; status: string };
-type CentralPreviewTrialChatMessage = { publicId: string; applicationPublicId: string; senderRole: "consumer" | "business"; senderName: string; text: string; createdAt: string };
-async function requestPreviewCentralApi<T>(origin: string, path: string, init?: RequestInit): Promise<T> {
-  const needsMerchantSession = path.startsWith("/v1/business/");
-  const send = async (sessionToken?: string) => {
-    const headers = new Headers(init?.headers);
-    if (init?.body) headers.set("Content-Type", "application/json");
-    if (sessionToken) headers.set("X-Preview-Merchant-Session", sessionToken);
-    return fetch(`${origin.replace(/\/+$/, "")}/api${path}`, { ...init, headers, credentials: "omit" });
-  };
-  let session = needsMerchantSession ? await getPreviewMerchantSession(origin) : null;
-  let response = await send(session?.sessionToken);
-  if (needsMerchantSession && response.status === 401) {
-    session = await getPreviewMerchantSession(origin, { force: true });
-    response = await send(session.sessionToken);
-  }
-  const payload = await response.json().catch(() => ({})) as { data?: T; error?: { message?: string } };
-  if (!response.ok || payload.data === undefined) throw new Error(payload.error?.message ?? `중앙 Preview API 요청 실패 (HTTP ${response.status})`);
-  return payload.data;
-}
-const requestPreviewTrialApi = requestPreviewCentralApi;
 type SupporterReviewRecord = {
   id: string; storeId: string; name: string; channel: string; title: string;
   excerpt: string; submittedAt: string; status: "pending" | "approved" | "rejected"; points: number;
@@ -146,9 +99,11 @@ type MockDatabase = {
   inquiries: InquiryRecord[];
 };
 type StoreDraft = Omit<StoreRecord, "id" | "createdAt" | "naverUrl" | "googleUrl" | "satisfaction" | "operatingStatus">;
-type StoreProfileDraft = Pick<StoreRecord, "name" | "category" | "businessType" | "businessNo" | "certificateName" | "phone" | "province" | "district" | "dong" | "dongCode" | "address" | "detailAddress" | "postalCode" | "jibunAddress" | "legalDongCode" | "isAdultOnly"> & { businessSector: StoreBusinessSector; businessMajorType: string };
-type BasicStoreInfo = { name: string; representative: string; businessNo: string; storePhone: string; ownerPhone: string; postalCode: string; roadAddress: string; addressReference: string; detailAddress: string; businessType: string; businessItem: string; industryMajor: string; industryMinor: string; isAdultOnly?: boolean; province?: string; district?: string; dong?: string; dongCode?: string; jibunAddress?: string; legalDongCode?: string };
+type StoreProfileDraft = Pick<StoreRecord, "name" | "category" | "businessType" | "businessNo" | "certificateName" | "phone" | "province" | "district" | "dong" | "dongCode" | "address" | "detailAddress" | "postalCode" | "jibunAddress" | "legalDongCode"> & { businessSector: StoreBusinessSector; businessMajorType: string };
+type BasicStoreInfo = { name: string; representative: string; businessNo: string; storePhone: string; ownerPhone: string; postalCode: string; roadAddress: string; addressReference: string; detailAddress: string; businessType: string; businessItem: string; industryMajor: string; industryMinor: string; province?: string; district?: string; dong?: string; dongCode?: string; jibunAddress?: string; legalDongCode?: string };
 type PaymentMethodSummary = { issuer: string; lastFour: string; refundBank: string; subscriptionActive: boolean; subscriptionMethod: "card" | "bank"; bankName: string; bankLastFour: string };
+type CardRegistrationDraft = { issuer: string; cardNumber: string; expiry: string; verificationNumber: string; passwordFirstTwo: string };
+type BankDebitRegistrationDraft = { bankName: string; accountNumber: string; accountHolder: string; birthDate: string };
 type AddressSearchTarget = "profile" | "store";
 type KakaoPostcodeResult = {
   address?: string; addressType?: "R" | "J"; userSelectedType?: "R" | "J"; autoRoadAddress?: string; roadAddress?: string;
@@ -162,11 +117,12 @@ declare global {
   interface Window { daum?: { Postcode: KakaoPostcodeConstructor }; kakao?: { Postcode: KakaoPostcodeConstructor } }
 }
 const getPostcodeConstructor = (): KakaoPostcodeConstructor | undefined => typeof window === "undefined" ? undefined : window.daum?.Postcode ?? window.kakao?.Postcode;
-type CouponDraft = Omit<CouponRecord, "id" | "createdAt" | "remaining" | "targetScope" | "targetAreaLevel" | "targetDistrictCode" | "targetDongCodes" | "targetGender" | "targetAges" | "couponType" | "specialDiscountAmount" | "specialCutoffTime" | "specialValidityDays" | "trialBenefit" | "trialRecruitmentCount" | "trialReviewChannels" | "trialCustomReviewChannel" | "trialReviewMission" | "hqProductName" | "hqShipmentCount" | "alwaysActive" | "meetupBenefitMode" | "meetupServiceBenefit" | "minorRestricted"> & { targetScope: CouponRegionTarget["targetScope"]; targetAreaLevel: CouponRegionTarget["targetAreaLevel"]; targetDistrictCode: string | null; targetDongCodes: string[]; targetGender: CouponGenderTarget; targetAges: CouponAgeTarget[]; couponType: CouponType; minorRestricted: boolean; specialDiscountAmount: number; specialCutoffTime: string; specialValidityDays: 1 | 2; trialBenefit: string; trialRecruitmentCount: number; trialReviewChannels: CouponReviewChannel[]; trialCustomReviewChannel: string; trialReviewMission: string; hqProductName: string; hqShipmentCount: number; alwaysActive: boolean; meetupBenefitMode: "discount" | "service"; meetupServiceBenefit: string };
+type CouponDraft = Omit<CouponRecord, "id" | "createdAt" | "remaining" | "targetGender" | "targetAges" | "couponType" | "specialDiscountAmount" | "specialCutoffTime" | "specialValidityDays" | "trialBenefit" | "trialRecruitmentCount" | "trialReviewChannels" | "trialCustomReviewChannel" | "trialReviewMission" | "hqProductName" | "hqShipmentCount" | "alwaysActive" | "meetupBenefitMode" | "meetupServiceBenefit"> & { targetGender: CouponGenderTarget; targetAges: CouponAgeTarget[]; couponType: CouponType; specialDiscountAmount: number; specialCutoffTime: string; specialValidityDays: 1 | 2; trialBenefit: string; trialRecruitmentCount: number; trialReviewChannels: CouponReviewChannel[]; trialCustomReviewChannel: string; trialReviewMission: string; hqProductName: string; hqShipmentCount: number; alwaysActive: boolean; meetupBenefitMode: "discount" | "service"; meetupServiceBenefit: string };
 
 const STORAGE_KEY = "tinkerbell-business-mock-v1";
 const ORANGE = "#FF6F0F";
 const COUPON_ISSUE_UNIT_COST = 1000;
+const MIN_WALLET_TOPUP_AMOUNT = 50000;
 const DEFAULT_COUPON_OVERBOOKING_MULTIPLIER: 3 | 4 | 5 = 3;
 const COUPON_CLOSED_MESSAGE = "준비된 수량이 모두 소진되어 선착순 마감되었습니다.";
 type CouponGuideDismissChoice = "today" | "seven_days";
@@ -204,38 +160,60 @@ const COUPON_USAGE_OPTIONS: { value: SelectableCouponUsageType; label: string }[
   { value: "takeout_only", label: "포장 전용" },
 ];
 const normalizeCouponDistributionMultiplier = (value: unknown, _couponType?: CouponType): 3 | 4 | 5 => value === 4 || value === 5 ? value : DEFAULT_COUPON_OVERBOOKING_MULTIPLIER;
-const couponDistributionQuantity = (coupon: Pick<CouponRecord, "quantity" | "distributionQuantity" | "distributionMultiplier" | "couponType" | "freeDistributionMode">) => coupon.freeDistributionMode === "subscription" ? coupon.quantity : Math.max(coupon.distributionQuantity ?? 0, coupon.quantity * normalizeCouponDistributionMultiplier(coupon.distributionMultiplier, coupon.couponType));
+const couponDistributionQuantity = (coupon: Pick<CouponRecord, "quantity" | "distributionQuantity" | "distributionMultiplier" | "couponType">) => Math.max(coupon.distributionQuantity ?? 0, coupon.quantity * normalizeCouponDistributionMultiplier(coupon.distributionMultiplier, coupon.couponType));
 const BASIC_INFO_STORAGE_KEY = "tinkerbell-basic-store-info-v1";
 const PAYMENT_SETTINGS_STORAGE_KEY = "tinkerbell-payment-settings-v1";
 const STORE_SUBSCRIPTION_STORAGE_KEY = "tinkerbell-store-memberships-v1";
 const STORE_COUPON_PIN_STORAGE_KEY = "tinkerbell-store-coupon-pins-v1";
+const PAYMENT_CARD_ISSUERS = ["신한카드", "KB국민카드", "삼성카드", "현대카드", "롯데카드", "BC카드", "NH농협카드", "하나카드", "카카오뱅크", "토스뱅크", "우리카드", "IBK기업은행", "SC제일은행", "씨티카드", "수협은행", "우체국"];
+const PAYMENT_BANKS = ["KB국민은행", "신한은행", "우리은행", "하나은행", "NH농협은행", "카카오뱅크", "토스뱅크", "IBK기업은행", "SC제일은행", "케이뱅크", "새마을금고", "수협은행", "부산은행", "iM뱅크", "경남은행", "광주은행", "전북은행", "제주은행", "우체국"];
 const OFFICIAL_DEPOSIT_ACCOUNT = { bank: "우리은행", accountNumber: "1005-304-833774", holder: "명품제이디(주)", amount: 10000 } as const;
 const DEFAULT_PAYMENT_SETTINGS: PaymentMethodSummary = { issuer: "신한카드", lastFour: "1234", refundBank: "카카오뱅크", subscriptionActive: false, subscriptionMethod: "card", bankName: "KB국민은행", bankLastFour: "" };
+const emptyCardRegistrationDraft = (): CardRegistrationDraft => ({ issuer: "신한카드", cardNumber: "", expiry: "", verificationNumber: "", passwordFirstTwo: "" });
+const emptyBankDebitRegistrationDraft = (bankName = PAYMENT_BANKS[0]): BankDebitRegistrationDraft => ({ bankName, accountNumber: "", accountHolder: "", birthDate: "" });
 const DEFAULT_BASIC_STORE_INFO: BasicStoreInfo = {
   name: "오후의 식탁", representative: "사장님", businessNo: "123-45-67890", storePhone: "02-1234-5678", ownerPhone: "010-1234-5678",
   postalCode: "06611", roadAddress: "서울특별시 서초구 서초대로 123", addressReference: "", detailAddress: "1층 102호", businessType: "음식점업", businessItem: "한식",
-  industryMajor: "식당·맛집", industryMinor: "한식", isAdultOnly: false,
+  industryMajor: "음식", industryMinor: "한식",
 };
-const STORE_INDUSTRY_MAJOR_OPTIONS = STANDARD_STORE_CATEGORIES;
-const STORE_INDUSTRY_OPTIONS = STORE_CATEGORY_SUBCATEGORIES;
-const STORE_INDUSTRY_PROFILE: Record<StoreBusinessSector, { businessType: string }> = {
-  "식당·맛집": { businessType: "음식점업" }, "카페·디저트": { businessType: "음식점업" },
-  "골프": { businessType: "서비스업" }, "운동·헬스": { businessType: "서비스업" },
-  "뷰티·미용": { businessType: "서비스업" }, "생활·편의": { businessType: "서비스업" },
-  "병원·약국": { businessType: "보건업" }, "주류/유흥": { businessType: "음식점업" },
-  "숙박": { businessType: "숙박업" }, "기타": { businessType: "서비스업" },
+const STORE_INDUSTRY_MAJOR_OPTIONS = ["음식", "카페", "골프", "운동", "뷰티", "생활", "병원"] as const;
+const STORE_INDUSTRY_OPTIONS: Record<string, string[]> = {
+  음식: ["한식", "고기", "주점", "치킨", "분식", "반찬"],
+  카페: ["카페", "디저트", "베이커리", "음료"],
+  골프: ["스크린골프", "골프연습장", "골프레슨"],
+  운동: ["헬스", "필라테스", "요가", "1:1 수업"],
+  뷰티: ["헤어", "네일", "피부관리", "마사지"],
+  생활: ["학원", "안경", "청소", "반려동물"],
+  병원: ["내과", "정형외과", "피부과", "성형외과", "치과", "안과", "이비인후과", "한의원", "산부인과", "소아과"],
+};
+const STORE_INDUSTRY_PROFILE: Record<string, { businessType: string }> = {
+  음식: { businessType: "음식점업" }, 카페: { businessType: "음식점업" },
+  골프: { businessType: "서비스업" }, 운동: { businessType: "서비스업" },
+  뷰티: { businessType: "서비스업" }, 생활: { businessType: "서비스업" }, 병원: { businessType: "보건업" },
+};
+const LEGACY_INDUSTRY_MAJOR: Record<string, string> = {
+  "음식점 (한식·고기)": "음식", "카페·베이커리": "카페", "주점·포차": "음식", "일식·중식·양식": "음식",
+};
+const LEGACY_INDUSTRY_MINOR: Record<string, string> = {
+  "한식 / 찌개 / 전·주점": "한식", "고기 / 구이": "고기", "주점 / 포차": "주점", "맥주 / 호프": "주점",
+  "치킨 / 패스트푸드": "치킨", "카페 / 커피": "카페",
 };
 const normalizeBasicStoreInfo = (value: Partial<BasicStoreInfo>): BasicStoreInfo => {
   const saved = { ...DEFAULT_BASIC_STORE_INFO, ...value };
-  const industryMajor = canonicalStoreCategory(saved.industryMajor, saved.industryMinor);
-  const industryMinor = normalizeStoreSubcategory(industryMajor, saved.industryMinor);
-  const majorChanged = industryMajor !== saved.industryMajor;
+  let industryMajor = STORE_INDUSTRY_MAJOR_OPTIONS.includes(saved.industryMajor as typeof STORE_INDUSTRY_MAJOR_OPTIONS[number])
+    ? saved.industryMajor
+    : LEGACY_INDUSTRY_MAJOR[saved.industryMajor] ?? DEFAULT_BASIC_STORE_INFO.industryMajor;
+  let industryMinor = LEGACY_INDUSTRY_MINOR[saved.industryMinor] ?? saved.industryMinor;
+  if (saved.industryMajor === "생활" && ["병원", "치과"].includes(saved.industryMinor)) {
+    industryMajor = "병원";
+    industryMinor = saved.industryMinor === "치과" ? "치과" : "내과";
+  }
+  if (!STORE_INDUSTRY_OPTIONS[industryMajor]?.includes(industryMinor)) industryMinor = STORE_INDUSTRY_OPTIONS[industryMajor][0];
   const categoryChanged = industryMajor !== saved.industryMajor || industryMinor !== saved.industryMinor;
   return {
     ...saved,
     industryMajor,
     industryMinor,
-    isAdultOnly: resolveStoreAdultOnly(industryMajor, majorChanged ? false : saved.isAdultOnly),
     ...(categoryChanged ? { businessType: STORE_INDUSTRY_PROFILE[industryMajor].businessType, businessItem: industryMinor } : {}),
   };
 };
@@ -313,9 +291,9 @@ const COUPON_AGE_OPTIONS: { value: CouponAgeTarget; label: string }[] = [
   { value: "30s", label: "30대" }, { value: "40s", label: "40대" }, { value: "50plus", label: "50대 이상" },
 ];
 const COUPON_TYPE_OPTIONS: { value: CouponType; label: string }[] = [
-  { value: "discount", label: "할인 쿠폰" }, { value: "hq_free", label: "무료 발송" },
-  { value: "trial", label: "체험단 모집" }, { value: "special", label: "당일 특가" },
-  { value: "meetup", label: "상시 광고" },
+  { value: "special", label: "당일 특가" }, { value: "discount", label: "할인 쿠폰" },
+  { value: "trial", label: "체험단 모집" }, { value: "hq_free", label: "무료 발송" },
+  { value: "meetup", label: "모임 상시 광고" },
 ];
 const COUPON_REVIEW_CHANNEL_OPTIONS: { value: CouponReviewChannel; label: string }[] = [
   { value: "instagram", label: "인스타그램 피드" }, { value: "blog", label: "네이버 블로그" },
@@ -370,24 +348,6 @@ const couponDateLabel = (value: string) => {
 const todayKey = (date = new Date()) => {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
-};
-const couponDdayLabelKst = (value: string | Date | null | undefined, noEndDate = false) => {
-  if (noEndDate || value == null || value === "") return "";
-  const dateKeyInKst = (date: Date) => {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
-    return `${part("year")}-${part("month")}-${part("day")}`;
-  };
-  const rawValue = value instanceof Date ? "" : value.trim();
-  const targetKey = /^\d{4}-\d{2}-\d{2}$/.test(rawValue) ? rawValue : dateKeyInKst(value instanceof Date ? value : new Date(value));
-  const today = dateKeyInKst(new Date());
-  const ordinal = (key: string) => {
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
-    return match ? Math.round(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86_400_000) : Number.NaN;
-  };
-  const daysLeft = ordinal(targetKey) - ordinal(today);
-  if (!Number.isFinite(daysLeft)) return "";
-  return daysLeft < 0 ? "마감" : `D-${daysLeft}`;
 };
 const isCouponAlwaysActive = (coupon: Pick<CouponRecord, "couponType"> & Partial<Pick<CouponRecord, "alwaysActive">>) => coupon.couponType === "meetup" && Boolean(coupon.alwaysActive);
 const isCouponWithinPeriod = (coupon: Pick<CouponRecord, "couponType" | "startDate" | "endDate"> & Partial<Pick<CouponRecord, "alwaysActive">>, date = todayKey()) => coupon.couponType === "meetup" ? isCouponAlwaysActive(coupon) : coupon.startDate <= date && date <= coupon.endDate;
@@ -469,32 +429,15 @@ const couponTargetFromAdminRegion = (item: (typeof adminRegions)[number]): Coupo
 const NATIONWIDE_COUPON_TARGET: CouponTargetRegion = {
   code: NATIONWIDE_REGION_TARGET_CODE, province: "전국", district: "", dong: "전국 전체", nationwide: true,
 };
+const couponTargetWholeDistrict = (province: string, district: string): CouponTargetRegion => ({
+  code: districtRegionTargetCode(province, district), province, district, dong: "", districtWhole: true,
+});
 const couponTargetDongLabel = (regions: CouponTargetRegion[]) => regions.some((item) => item.nationwide)
   ? "전국 전체"
-  : regions.map((item) => item.provinceWhole ? `${item.province} 전체` : item.districtWhole ? `${item.district} 전체` : item.dong).join(" · ");
-const emptyCouponRegionTarget = (): CouponRegionTarget => ({ targetScope: "dong", targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [] });
-const legacyCouponRegionsForTarget = (targetValue: CouponRegionTarget): CouponTargetRegion[] => {
-  const target = normalizeCouponRegionTarget(targetValue);
-  if (target.targetScope === "nationwide") return [NATIONWIDE_COUPON_TARGET];
-  if (target.targetScope === "dong") return target.targetDongCodes.flatMap((code) => {
-    const region = findAdminRegionByCode(code);
-    return region ? [couponTargetFromAdminRegion(region)] : [];
-  });
-  const area = findCouponTargetArea(target.targetAreaLevel!, target.targetDistrictCode!);
-  if (!area) return [];
-  return area.level === "sido"
-    ? [{ code: couponRegionTargetToLegacyCodes(target)[0]!, province: area.name, district: "", dong: "", provinceWhole: true }]
-    : [{ code: couponRegionTargetToLegacyCodes(target)[0]!, province: area.province!, district: area.name, dong: "", districtWhole: true }];
-};
-const legacyCouponTarget = (regions: CouponTargetRegion[]): CouponRegionTarget => {
-  if (!regions.length) return emptyCouponRegionTarget();
-  try { return couponRegionTargetFromLegacyCodes(regions.map((region) => region.code)); }
-  catch { return emptyCouponRegionTarget(); }
-};
+  : regions.map((item) => item.districtWhole ? `${item.district} 전체` : item.dong).join(" · ");
 const couponTargetRegionLabel = (region: CouponTargetRegion) => {
   if (region.nationwide) return "전국 전체";
   const province = region.province.replace(/(특별시|광역시|특별자치도|특별자치시)$/, "");
-  if (region.provinceWhole) return `${province} 전체`;
   if (region.districtWhole) return [province, region.district, "전체"].filter(Boolean).join(" ");
   return [province, region.district, region.dong].filter(Boolean).join(" ");
 };
@@ -504,27 +447,25 @@ const couponTargetRegionsSummary = (regions: CouponTargetRegion[]) => {
   return regions.length > 2 ? `${shown} 외 ${regions.length - 2}곳` : shown;
 };
 const emptyStoreDraft = (): StoreDraft => ({
-  name: "", category: "카페·디저트", businessSector: "카페·디저트", businessMajorType: "카페·디저트", businessType: "카페", businessNo: "", certificateName: "",
-  isAdultOnly: false,
+  name: "", category: "카페", businessSector: "카페", businessMajorType: "음료", businessType: "음료", businessNo: "", certificateName: "",
   phone: "", province: "서울특별시", district: "강남구", dong: "역삼1동", dongCode: "1168064000",
   address: "", detailAddress: "", postalCode: "", jibunAddress: "", legalDongCode: "", latitude: 37.5008, longitude: 127.0365,
   heroImage: "", photos: [], radiusKm: 5,
 });
 const emptyStoreProfileDraft = (): StoreProfileDraft => ({
-  name: "", category: "카페·디저트", businessType: "카페", businessSector: "카페·디저트", businessMajorType: "카페·디저트", businessNo: "", certificateName: "",
-  isAdultOnly: false,
+  name: "", category: "카페", businessType: "음료", businessSector: "카페", businessMajorType: "카페", businessNo: "", certificateName: "",
   phone: "", province: "서울특별시", district: "강남구", dong: "역삼1동", dongCode: "1168064000", address: "", detailAddress: "", postalCode: "", jibunAddress: "", legalDongCode: "",
 });
 const emptyCouponDraft = (storeId: string, couponType: CouponType = "special"): CouponDraft => ({
-  storeId, title: "", description: "", image: "", usageType: "visit_takeout", facilityTags: [],
+  storeId, title: "", description: "", image: "", usageType: "visit_takeout",
   discountMode: couponType === "hq_free" ? "rate" : couponType === "trial" ? "service" : "amount",
   discountValue: couponType === "hq_free" ? 100 : couponType === "special" ? 2000 : 0, serviceGift: "",
   originalPrice: couponType === "special" ? 10000 : 0, specialDiscountAmount: couponType === "special" ? 2000 : 0,
   specialCutoffTime: "", specialValidityDays: 1,
   minimumSpend: 0, dailyLimit: 0, startDate: todayKey(), endDate: couponType === "special" ? todayKey() : couponType === "meetup" ? "9999-12-31" : offsetDate(30), quantity: couponType === "special" || couponType === "discount" || couponType === "meetup" ? 100 : 5,
   trialBenefit: "", trialRecruitmentCount: 5, trialReviewChannels: [], trialCustomReviewChannel: "", trialReviewMission: "사진 5장 이상, 키워드 해시태그 포함 필수",
-  hqProductName: "", hqShipmentCount: 5, freeDistributionMode: couponType === "hq_free" ? "hq" : undefined,
-  targetDong: "역삼1동", targetRegions: [], targetScope: "dong", targetAreaLevel: null, targetDistrictCode: null, targetDongCodes: [], radiusKm: 5, pin: "", status: "active", targetGender: "all", targetAges: ["all"], couponType, minorRestricted: false, isAdultOnly: false,
+  hqProductName: "", hqShipmentCount: 5,
+  targetDong: "역삼1동", targetRegions: [], radiusKm: 5, pin: "", status: "active", targetGender: "all", targetAges: ["all"], couponType,
   alwaysActive: false, meetupBenefitMode: "discount", meetupServiceBenefit: "",
 });
 const emptyCouponDrafts = (storeId: string): Record<CouponType, CouponDraft> => ({
@@ -536,8 +477,7 @@ const storeRecord = (input: Partial<StoreRecord> & Pick<StoreRecord, "id" | "nam
   const businessSector = normalizeBusinessSector(input.businessSector, input.category, input.businessType ?? "");
   const profileType = profileBusinessTypeFromStore(input.businessType ?? "", businessSector);
   const record: StoreRecord = {
-    id: input.id, storePublicId: input.storePublicId, name: input.name, category: businessSector, businessSector, businessType: profileType.businessType, businessMajorType: businessSector,
-    isAdultOnly: resolveStoreAdultOnly(businessSector, input.isAdultOnly ?? input.basicInfo?.isAdultOnly),
+    id: input.id, name: input.name, category: businessSector, businessSector, businessType: profileType.businessType, businessMajorType: input.businessMajorType ?? profileType.businessMajorType,
     businessNo: input.businessNo ?? "123-45-67890", certificateName: input.certificateName ?? "사업자등록증.pdf",
     phone: input.phone ?? "02-555-0188", province: input.province ?? "서울특별시", district: input.district,
     dong: input.dong, dongCode: input.dongCode ?? currentDongCode(input.province ?? "서울특별시", input.district, input.dong),
@@ -552,9 +492,9 @@ const storeRecord = (input: Partial<StoreRecord> & Pick<StoreRecord, "id" | "nam
 
 function createSeed(): MockDatabase {
   const stores = [
-    storeRecord({ id: "store-yeoksam", storePublicId: MERCHANT_PREVIEW_STORE_ID, name: "그레이스 커피 로스터스", category: "카페·디저트", businessType: "커피전문점", district: "강남구", dong: "역삼1동", address: "서울특별시 강남구 테헤란로 123", phone: "02-555-0188", radiusKm: 5, satisfaction: 36.5, operatingStatus: "open" }),
-    storeRecord({ id: "store-table", name: "오후의 식탁 역삼점", category: "식당·맛집", businessType: "양식·브런치", district: "강남구", dong: "역삼2동", address: "서울특별시 강남구 논현로 85", phone: "02-555-0189", radiusKm: 3, satisfaction: 38.2, operatingStatus: "open" }),
-    storeRecord({ id: "store-move", name: "모브 필라테스 청담", category: "운동·헬스", businessType: "필라테스", district: "강남구", dong: "청담동", address: "서울특별시 강남구 선릉로 812", phone: "02-555-0190", radiusKm: 5, satisfaction: 35.8, operatingStatus: "break" }),
+    storeRecord({ id: "store-yeoksam", name: "그레이스 커피 로스터스", category: "카페", businessType: "커피전문점", district: "강남구", dong: "역삼1동", address: "서울특별시 강남구 테헤란로 123", phone: "02-555-0188", radiusKm: 5, satisfaction: 36.5, operatingStatus: "open" }),
+    storeRecord({ id: "store-table", name: "오후의 식탁 역삼점", category: "음식점", businessType: "양식·브런치", district: "강남구", dong: "역삼2동", address: "서울특별시 강남구 논현로 85", phone: "02-555-0189", radiusKm: 3, satisfaction: 38.2, operatingStatus: "open" }),
+    storeRecord({ id: "store-move", name: "모브 필라테스 청담", category: "운동·레저", businessType: "필라테스", district: "강남구", dong: "청담동", address: "서울특별시 강남구 선릉로 812", phone: "02-555-0190", radiusKm: 5, satisfaction: 35.8, operatingStatus: "break" }),
   ];
   const coupons: CouponRecord[] = [
     { id: "coupon-coffee", storeId: stores[0].id, title: "아메리카노 1잔 2,000원 할인", description: "매장에서 갓 내린 커피 한 잔을 가볍게 즐겨보세요.", image: "", discountMode: "amount", discountValue: 2000, originalPrice: 4800, serviceGift: "아메리카노", minimumSpend: 0, dailyLimit: 20, startDate: offsetDate(-8), endDate: offsetDate(18), quantity: 100, remaining: 42, targetDong: "역삼1동", radiusKm: 5, pin: "2580", status: "active", createdAt: new Date().toISOString() },
@@ -637,13 +577,11 @@ function migrateDatabase(value: Partial<MockDatabase>, legacyBasicInfo?: BasicSt
   const selectedStoreId = value.selectedStoreId && (value.stores ?? seed.stores).some((store) => store.id === value.selectedStoreId)
     ? value.selectedStoreId : (value.stores ?? seed.stores)[0]?.id ?? seed.selectedStoreId;
   const stores = (value.stores ?? seed.stores).map((store) => {
-    const businessSector = normalizeBusinessSector(store.businessSector, store.category, store.businessType);
     const normalized: StoreRecord = {
       ...store,
-      category: businessSector,
-      businessSector,
-      businessType: normalizeStoreSubcategory(businessSector, store.businessType),
-      businessMajorType: businessSector,
+      category: normalizeStoreCategory(store.category, store.businessType),
+      businessSector: normalizeBusinessSector(store.businessSector, store.category, store.businessType),
+      businessType: store.businessType ?? "일반 매장",
       satisfaction: store.satisfaction ?? 36.5,
       operatingStatus: store.operatingStatus ?? "open",
     };
@@ -737,29 +675,66 @@ function loadDatabase(): MockDatabase {
 const mockApi = {
   mutate: async <T,>(action: string, data: T) => Promise.resolve({ ok: true as const, action, data, requestId: makeId("mock") }),
 };
-const industryOptions: Record<string, readonly string[]> = STORE_CATEGORY_SUBCATEGORIES;
-const STORE_BUSINESS_SECTORS = STANDARD_STORE_CATEGORIES;
-const BUSINESS_SECTOR_DETAILS: Record<StoreBusinessSector, readonly string[]> = STORE_CATEGORY_SUBCATEGORIES;
-const normalizeStoreCategory = (category: string, businessType = ""): StoreBusinessSector => canonicalStoreCategory(category, businessType);
-const businessSectorForCategory = (category: string, businessType = ""): StoreBusinessSector => normalizeStoreCategory(category, businessType);
-const normalizeBusinessSector = (value: string | undefined, category: string, businessType = ""): StoreBusinessSector => {
-  const mappedValue = value ? canonicalStoreCategory(value, businessType) : "기타";
-  return mappedValue !== "기타" ? mappedValue : businessSectorForCategory(category, businessType);
+const industryOptions: Record<string, string[]> = {
+  음식: ["한식", "고기", "주점", "치킨", "분식", "반찬"],
+  카페: ["카페", "디저트", "베이커리", "음료"],
+  골프: ["스크린골프", "골프연습장", "골프레슨"],
+  운동: ["헬스", "필라테스", "요가", "1:1 수업"],
+  뷰티: ["헤어", "네일", "피부관리", "마사지"],
+  생활: ["학원", "안경", "청소", "반려동물"],
+  병원: ["내과", "정형외과", "피부과", "성형외과", "치과", "안과", "이비인후과", "한의원", "산부인과", "소아과"],
 };
+const STORE_BUSINESS_SECTORS: StoreBusinessSector[] = ["음식", "카페", "골프", "운동", "뷰티", "생활", "병원"];
+const BUSINESS_SECTOR_DETAILS: Record<StoreBusinessSector, string[]> = {
+  "음식": ["한식", "고기", "주점", "치킨", "분식", "반찬"],
+  "카페": ["카페", "디저트", "베이커리", "음료"],
+  "골프": ["스크린골프", "골프연습장", "골프레슨"],
+  "운동": ["헬스", "필라테스", "요가", "1:1 수업"],
+  "뷰티": ["헤어", "네일", "피부관리", "마사지"],
+  "생활": ["학원", "안경", "청소", "반려동물"],
+  "병원": ["내과", "정형외과", "피부과", "성형외과", "치과", "안과", "이비인후과", "한의원", "산부인과", "소아과"],
+};
+const normalizeStoreCategory = (category: string, businessType = ""): StoreBusinessSector => {
+  const text = `${category} ${businessType}`.toLocaleLowerCase();
+  if (["음식", "음식점", "주점", "주점·포차"].includes(category) || /한식|고기|치킨|분식|반찬/.test(text)) return "음식";
+  if (category === "카페" || /카페|커피|디저트|베이커리|음료/.test(text)) return "카페";
+  if (category === "골프" || /골프/.test(text)) return "골프";
+  if (["운동", "운동·레저"].includes(category) || /헬스|필라테스|요가|1:1 수업|피트니스/.test(text)) return "운동";
+  if (category === "병원" || /병원|내과|정형외과|피부과|성형외과|치과|안과|이비인후과|한의원|산부인과|소아과/.test(text)) return "병원";
+  if (category === "뷰티" || /뷰티|미용|헤어|네일|피부|마사지/.test(text)) return "뷰티";
+  return "생활";
+};
+const businessSectorForCategory = (category: string, businessType = ""): StoreBusinessSector => {
+  return normalizeStoreCategory(category, businessType);
+};
+const normalizeBusinessSector = (value: string | undefined, category: string, businessType = ""): StoreBusinessSector =>
+  value && STORE_BUSINESS_SECTORS.includes(value as StoreBusinessSector) ? value as StoreBusinessSector : businessSectorForCategory(category, businessType);
 const profileBusinessTypeFromStore = (businessType: string, sector: StoreBusinessSector) => {
-  return { businessType: normalizeStoreSubcategory(sector, businessType), businessMajorType: sector };
+  const legacyMap: Record<string, string> = {
+    "커피전문점": "카페", "디저트·베이커리": "디저트", "티·음료": "음료", "브런치카페": "카페", "카페·베이커리": "베이커리",
+    "일반 주점": "주점", "포차": "주점", "와인바": "주점", "한식/식사류": "한식", "고기·구이": "고기",
+    "치킨·피자": "치킨", "치킨/패스트푸드": "치킨", "미용실": "헤어", "네일·속눈썹": "네일", "피트니스·운동": "헬스",
+    "필라테스": "필라테스", "헬스·요가": "헬스", "생활서비스": "청소", "세탁·수선": "청소",
+    "보습학원": "학원", "어학원": "학원", "교육·학원": "학원", "스크린 골프": "스크린골프", "골프": "스크린골프",
+    "내과": "내과", "정형외과": "정형외과", "피부과": "피부과", "성형외과": "성형외과", "치과": "치과", "안과": "안과", "한의원": "한의원",
+  };
+  const options = BUSINESS_SECTOR_DETAILS[sector];
+  const mapped = legacyMap[businessType] ?? businessType;
+  return { businessType: options.includes(mapped) ? mapped : options[0], businessMajorType: sector };
 };
 const basicStoreInfoFromStoreRecord = (store: StoreRecord): BasicStoreInfo => {
   const savedMajor = store.basicInfo?.industryMajor;
+  const industryMajor = STORE_INDUSTRY_MAJOR_OPTIONS.includes(savedMajor as typeof STORE_INDUSTRY_MAJOR_OPTIONS[number])
+    ? savedMajor as string
+    : normalizeStoreCategory(store.businessSector ?? store.category, store.businessType);
   const possibleMinor = store.basicInfo?.industryMinor ?? store.businessType;
-  const industryMajor = canonicalStoreCategory(savedMajor ?? store.businessSector ?? store.category, possibleMinor);
-  const industryMinor = normalizeStoreSubcategory(industryMajor, possibleMinor);
+  const industryMinor = STORE_INDUSTRY_OPTIONS[industryMajor].includes(possibleMinor) ? possibleMinor : STORE_INDUSTRY_OPTIONS[industryMajor][0];
   return normalizeBasicStoreInfo({
     ...DEFAULT_BASIC_STORE_INFO, ...(store.basicInfo ?? {}),
     name: store.name, businessNo: store.businessNo, storePhone: store.phone,
     postalCode: store.postalCode ?? "", roadAddress: store.address, detailAddress: store.detailAddress ?? "",
     businessType: store.basicInfo?.businessType ?? STORE_INDUSTRY_PROFILE[industryMajor].businessType,
-    businessItem: store.basicInfo?.businessItem ?? industryMinor, industryMajor, industryMinor, isAdultOnly: store.isAdultOnly ?? store.basicInfo?.isAdultOnly ?? false,
+    businessItem: store.basicInfo?.businessItem ?? industryMinor, industryMajor, industryMinor,
     province: store.province, district: store.district, dong: store.dong, dongCode: store.dongCode,
     jibunAddress: store.jibunAddress ?? "", legalDongCode: store.legalDongCode ?? "",
   });
@@ -777,7 +752,7 @@ const syncBasicStoreInfoToRecord = (store: StoreRecord, value: BasicStoreInfo): 
   const fullAddress = [roadAddress, basicInfo.detailAddress.trim()].filter(Boolean).join(", ");
   const sector = normalizeStoreCategory(basicInfo.industryMajor, basicInfo.industryMinor);
   return {
-    ...store, basicInfo, name: basicInfo.name.trim(), category: sector, businessSector: sector, businessMajorType: sector, isAdultOnly: resolveStoreAdultOnly(sector, basicInfo.isAdultOnly),
+    ...store, basicInfo, name: basicInfo.name.trim(), category: sector, businessSector: sector, businessMajorType: sector,
     businessType: basicInfo.industryMinor, businessNo: formatBusinessRegistration(basicInfo.businessNo), phone: formatPhoneInput(basicInfo.storePhone),
     province, district, dong, dongCode: basicInfo.dongCode || currentDongCode(province, district, dong),
     address: roadAddress, detailAddress: basicInfo.detailAddress.trim(), postalCode: basicInfo.postalCode,
@@ -788,6 +763,7 @@ const syncBasicStoreInfoToRecord = (store: StoreRecord, value: BasicStoreInfo): 
 const navItems = [
   { id: "stores" as const, label: "매장 관리", icon: Store },
   { id: "coupons" as const, label: "쿠폰 관리", icon: TicketPercent },
+  { id: "pin" as const, label: "PIN 검증", icon: ShieldCheck },
   { id: "reservations" as const, label: "방문 예약", icon: CalendarDays },
   { id: "finance" as const, label: "예치금·광고비", icon: Wallet },
   { id: "campaigns" as const, label: "체험단·캠페인", icon: Gift },
@@ -1129,28 +1105,18 @@ body{margin:0;background:#F8F9FA;color:#212529;font-family:'Karrot Sans',-apple-
 .trial-chat-person>div{display:flex;min-width:0;flex-direction:column;gap:3px}
 .trial-chat-person strong{overflow:hidden;color:#212529;font-size:15px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
 .trial-chat-person small{overflow:hidden;color:#868e96;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
-.trial-chat-context{display:flex;min-height:42px;flex:0 0 auto;align-items:center;gap:8px;margin:0;padding:10px 16px;border:0;border-bottom:1px solid rgba(254,215,170,.8);border-radius:0;background:rgba(255,247,237,.7);color:#c2410c;font-size:12px;font-weight:500;line-height:1.4}
-.trial-chat-context svg{flex:0 0 auto;color:#c2410c}
+.trial-chat-context{display:flex;min-height:56px;flex:0 0 auto;align-items:center;gap:10px;margin:12px 14px 8px;padding:10px 13px;border:1px solid #f5dfd1;border-radius:13px;background:#fff8f3;color:#84583f;font-size:12px;font-weight:650;line-height:1.4}
+.trial-chat-context svg{flex:0 0 auto;color:#ff6f0f}
 .trial-chat-context>span{display:flex;min-width:0;flex-direction:column;gap:2px}
-.trial-chat-context strong{color:#c2410c;font-size:12px;font-weight:600}
-.trial-chat-context small{color:#c2410c;font-size:12px;font-weight:500}
+.trial-chat-context strong{color:#ad5b31;font-size:12px;font-weight:800}
+.trial-chat-context small{color:#5f514a;font-size:14px;font-weight:750}
 .trial-chat-messages{display:flex;min-height:0;flex:1 1 auto;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto;padding:14px 16px 18px;background:#f7f7f7;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.trial-chat-message{display:flex;width:100%;max-width:100%;flex:0 0 auto;align-items:flex-end;gap:6px;padding:0;border:0;border-radius:0;background:transparent;color:inherit;box-shadow:none;animation:trial-chat-message-in 180ms ease-out}
-.trial-chat-message.incoming{align-self:stretch;justify-content:flex-start}
-.trial-chat-message.outgoing{align-self:stretch;flex-direction:row-reverse;justify-content:flex-start}
-.trial-chat-message p{max-width:75%;margin:0;padding:10px 14px;border:0;border-radius:16px;background:#f2f3f7;color:#1f2937;box-shadow:none;font-size:14px;font-weight:400;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.trial-chat-message.incoming p{border-top-left-radius:0}
-.trial-chat-message.outgoing p{border-top-right-radius:0;background:#ff6f0f;color:#fff}
-.trial-chat-message time{flex:0 0 auto;align-self:flex-end;margin-bottom:4px;color:#94a3b8;font-size:11px;font-weight:400;white-space:nowrap}
-.trial-chat-message.outgoing time{color:#94a3b8}
-.live-chat-context{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 16px;border:0;border-bottom:1px solid rgba(254,215,170,.8);border-radius:0;background:rgba(255,247,237,.7);color:#c2410c;font-size:12px;font-weight:500;line-height:1.4}
-.live-chat-context svg{flex:0 0 auto;color:#c2410c}
-.live-chat-row{display:flex;width:100%;align-items:flex-end;gap:6px}
-.live-chat-row.mine{flex-direction:row-reverse}
-.live-chat-row .live-chat-message{max-width:75%;padding:10px 14px;border:0;border-radius:16px 16px 16px 0;background:#f2f3f7;color:#1f2937;box-shadow:none;font-size:14px;font-weight:400;line-height:1.5}
-.live-chat-row:not(.mine) .live-chat-message{border-top-left-radius:0}
-.live-chat-row.mine .live-chat-message{border-top-right-radius:0;background:#ff6f0f;color:#fff}
-.live-chat-time{flex:0 0 auto;align-self:flex-end;margin-bottom:4px;color:#94a3b8;font-size:11px;font-weight:400;white-space:nowrap}
+.trial-chat-message{display:flex;width:fit-content;max-width:min(82%,420px);flex:0 0 auto;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid #f0f0f0;border-radius:17px;background:#fff;color:#343a40;box-shadow:0 1px 2px rgba(0,0,0,.035);animation:trial-chat-message-in 180ms ease-out}
+.trial-chat-message.incoming{align-self:flex-start;border-top-left-radius:5px}
+.trial-chat-message.outgoing{align-self:flex-end;border-color:#ff6f0f;border-top-right-radius:5px;background:#ff6f0f;color:#212529}
+.trial-chat-message p{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.trial-chat-message time{align-self:flex-end;color:#9a8e87;font-size:12px;font-weight:650}
+.trial-chat-message.outgoing time{color:rgba(33,37,41,.72)}
 @keyframes trial-chat-message-in{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 .trial-chat-composer{display:grid;flex:0 0 auto;gap:6px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ececec;background:#fff}
 .trial-chat-input-row{display:flex;align-items:center;gap:8px}
@@ -1161,31 +1127,17 @@ body{margin:0;background:#F8F9FA;color:#212529;font-family:'Karrot Sans',-apple-
 .trial-chat-composer>small{padding-left:10px;color:#9aa0a6;font-size:12px}
 `;
 
-function formatTrialSubmittedAt(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "시간 확인 중";
-  return date.toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-}
-
 export default function Home() {
   const auth = useAuth();
   const queryClient = useQueryClient();
   // Development-only sample UI; configured coupon changes also sync through the shared Mock bridge.
   const [demoMode] = useState(() => import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1");
-  const [previewBridgeStorePublicId, setPreviewBridgeStorePublicId] = useState("");
-  const previewCentralMockOrigin = resolvePreviewCentralMockOrigin(import.meta.env.VITE_CENTRAL_MOCK_URL as string | undefined, typeof window !== "undefined" ? window.location.origin : undefined, demoMode);
-  const previewBridgeEnabled = demoMode && Boolean(previewCentralMockOrigin) && Boolean(previewBridgeStorePublicId);
-  const [previewSubscription, setPreviewSubscription] = useState<MerchantSubscriptionView | null>(null);
-  const [previewPartnerCode, setPreviewPartnerCode] = useState<string | null>(null);
-  const [storeReferralCodeDraft, setStoreReferralCodeDraft] = useState("");
-  const [liveTab, setLiveTab] = useState<LiveTabId>(() => {
-    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-    return params.get("tab") === "wallet" ? "wallet" : "home";
-  });
-  const [liveCouponSection, setLiveCouponSection] = useState<"issued" | "storage">("issued");
+  const previewBridgeStorePublicId = "550e8400-e29b-41d4-a716-446655440001";
+  const previewBridgeEnabled = demoMode && Boolean((import.meta.env.VITE_CENTRAL_MOCK_URL as string | undefined)?.trim());
+  const previewCentralMockOrigin = (import.meta.env.VITE_CENTRAL_MOCK_URL as string | undefined)?.trim().replace(/\/+$/, "");
+  const [liveTab, setLiveTab] = useState<LiveTabId>("home");
   const [liveAccountPublicId, setLiveAccountPublicId] = useState<string | null>(null);
   const [liveStorePublicId, setLiveStorePublicId] = useState<string | null>(null);
-  const routedStorelessAccountIds = useRef(new Set<string>());
   const [liveConversationPublicId, setLiveConversationPublicId] = useState<string | null>(null);
   const [liveConversationTitle, setLiveConversationTitle] = useState("");
   const [liveConversationContext, setLiveConversationContext] = useState("");
@@ -1199,7 +1151,7 @@ export default function Home() {
   const [liveAccountEditForm, setLiveAccountEditForm] = useState({ businessName: "", representativeName: "", businessRegistrationNumber: "", phone: "" });
   const [liveStoreForm, setLiveStoreForm] = useState(() => {
     const region = adminRegions.find(item => item.province === "서울특별시" && item.district === "강남구" && item.dong === "역삼1동") ?? adminRegions[0];
-    return { name: "", category: "카페·디저트", businessType: "카페", businessRegistrationNumber: "", storePhone: "", province: region?.province ?? "", district: region?.district ?? "", dong: region?.dong ?? "", dongCode: region?.code ?? "", roadAddress: "", detailAddress: "", postalCode: "", latitude: "", longitude: "", naverMapUrl: "", googleMapUrl: "", searchRadiusKm: "5" };
+    return { name: "", category: "카페", businessType: "카페", businessRegistrationNumber: "", storePhone: "", province: region?.province ?? "", district: region?.district ?? "", dong: region?.dong ?? "", dongCode: region?.code ?? "", roadAddress: "", detailAddress: "", postalCode: "", latitude: "", longitude: "", naverMapUrl: "", googleMapUrl: "", searchRadiusKm: "5" };
   });
   const [liveStoreRegionLevel, setLiveStoreRegionLevel] = useState<"province" | "district" | "dong">("province");
   const [liveStoreEditing, setLiveStoreEditing] = useState(false);
@@ -1209,11 +1161,10 @@ export default function Home() {
   const [liveCouponFormOpen, setLiveCouponFormOpen] = useState(false);
   const [liveCouponMedia, setLiveCouponMedia] = useState<File[]>([]);
   const [liveCouponRegion, setLiveCouponRegion] = useState({ province: "서울특별시", district: "강남구", dong: "역삼1동" });
-  const [liveCouponTarget, setLiveCouponTarget] = useState<CouponRegionTarget>(() => emptyCouponRegionTarget());
-  const [liveCouponTargetError, setLiveCouponTargetError] = useState("");
-  const [liveCouponForm, setLiveCouponForm] = useState({ title: "", description: "", couponType: "discount" as CouponType, discountMode: "rate" as "rate" | "amount" | "service", discountValue: "10", originalPrice: "0", serviceGift: "", startsOn: new Date().toISOString().slice(0, 10), endsOn: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), quantity: "100", distributionMultiplier: "3", radiusKm: "5", targetGender: "all" as "all" | "female" | "male", targetAges: [] as string[], minorRestricted: false });
+  const [liveCouponTargets, setLiveCouponTargets] = useState<string[]>([]);
+  const [liveCouponForm, setLiveCouponForm] = useState({ title: "", description: "", couponType: "discount" as CouponType, discountMode: "rate" as "rate" | "amount" | "service", discountValue: "10", originalPrice: "0", serviceGift: "", startsOn: new Date().toISOString().slice(0, 10), endsOn: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10), quantity: "100", distributionMultiplier: "3", radiusKm: "5", targetGender: "all" as "all" | "female" | "male", targetAges: [] as string[] });
   const [liveTrialFormOpen, setLiveTrialFormOpen] = useState(false);
-  const [liveTrialForm, setLiveTrialForm] = useState({ title: "", description: "", benefit: "", slots: "5", visitStart: "", visitEnd: "", targetRegionCodes: [] as string[], targetGender: "all" as "all" | "female" | "male", targetAgeBands: [] as string[], minorRestricted: false, facilityTags: [] as string[] });
+  const [liveTrialForm, setLiveTrialForm] = useState({ title: "", description: "", benefit: "", slots: "5", visitStart: "", visitEnd: "", targetRegionCodes: [] as string[], targetGender: "all" as "all" | "female" | "male", targetAgeBands: [] as string[] });
   const [livePinDraft, setLivePinDraft] = useState("");
   const [livePinConfirmDraft, setLivePinConfirmDraft] = useState("");
   const [liveClaimPublicId, setLiveClaimPublicId] = useState("");
@@ -1230,96 +1181,11 @@ export default function Home() {
   const liveStores = liveStoresQuery.data ?? [];
   const liveStore = liveStores.find(item => item.publicId === liveStorePublicId) ?? liveStores[0] ?? null;
   const effectiveLiveStoreId = liveStore?.publicId ?? null;
-  useEffect(() => {
-    if (!shouldRedirectToBusinessInfoSettings({
-      demoMode,
-      authenticated: auth.isAuthenticated,
-      accountsLoaded: liveAccountsQuery.isSuccess,
-      hasAccount: Boolean(liveAccount),
-      storesLoaded: liveStoresQuery.isSuccess && !liveStoresQuery.isFetching,
-      storeCount: liveStores.length,
-    })) return;
-    const accountPublicId = liveAccount?.publicId;
-    if (!accountPublicId || routedStorelessAccountIds.current.has(accountPublicId)) return;
-    routedStorelessAccountIds.current.add(accountPublicId);
-    setLiveTab("settings");
-  }, [auth.isAuthenticated, demoMode, liveAccount?.publicId, liveAccountsQuery.isSuccess, liveStores.length, liveStoresQuery.isSuccess, liveStoresQuery.isFetching]);
   const liveAccountDetailQuery = trpc.business.accounts.detail.useQuery({ accountPublicId: effectiveLiveAccountId ?? "00000000-0000-0000-0000-000000000000" }, { enabled: auth.isAuthenticated && !demoMode && Boolean(effectiveLiveAccountId) && (liveAccount?.role === "owner" || liveAccount?.role === "admin"), staleTime: 30_000 });
   const liveStoreInput = { storePublicId: effectiveLiveStoreId ?? "00000000-0000-0000-0000-000000000000" };
   const liveDashboardQuery = trpc.business.dashboard.summary.useQuery(liveStoreInput, { enabled: auth.isAuthenticated && !demoMode && Boolean(effectiveLiveStoreId), refetchInterval: 30_000 });
   const liveCouponsQuery = trpc.business.coupons.list.useQuery(liveStoreInput, { enabled: auth.isAuthenticated && !demoMode && Boolean(effectiveLiveStoreId), staleTime: 15_000 });
-  const previewBridgeCouponsQuery = useQuery<CentralBusinessCouponView[]>({
-    queryKey: ["preview-central-business-coupons", previewBridgeStorePublicId],
-    enabled: previewBridgeEnabled && Boolean(previewCentralMockOrigin),
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return requestPreviewCentralApi<CentralBusinessCouponView[]>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/coupons`);
-    },
-    staleTime: 15_000,
-    refetchInterval: 30_000,
-  });
-  const previewFreeCouponQuotaQuery = useQuery<CentralBusinessFreeCouponQuotaView>({
-    queryKey: ["preview-central-free-coupon-quota", previewBridgeStorePublicId],
-    enabled: previewBridgeEnabled && Boolean(previewCentralMockOrigin),
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return requestPreviewCentralApi<CentralBusinessFreeCouponQuotaView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/free-coupon-quota`);
-    },
-    staleTime: 5_000,
-    refetchInterval: 15_000,
-    retry: false,
-  });
-  const previewBenefitSummaryQuery = useQuery<CentralMemberBenefitSummary>({
-    queryKey: ["preview-central-store-benefits", previewBridgeStorePublicId],
-    enabled: previewBridgeEnabled && Boolean(previewCentralMockOrigin && previewBridgeStorePublicId),
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return getPreviewStoreBenefitSummary(previewCentralMockOrigin, previewBridgeStorePublicId, requestPreviewCentralApi);
-    },
-    staleTime: 5_000,
-    refetchInterval: 15_000,
-    refetchOnWindowFocus: true,
-    retry: false,
-  });
-  const previewMerchantStoresQuery = useQuery<CentralBusinessStoreView[]>({
-    queryKey: ["preview-central-business-stores"],
-    enabled: demoMode && Boolean(previewCentralMockOrigin),
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return requestPreviewCentralApi<CentralBusinessStoreView[]>(previewCentralMockOrigin, "/v1/business/stores");
-    },
-    staleTime: 10_000,
-    refetchInterval: 30_000,
-  });
-  const previewMerchantStoreDetailsQuery = useQuery<CentralBusinessStoreView>({
-    queryKey: ["preview-central-business-store-detail", previewBridgeStorePublicId],
-    enabled: previewBridgeEnabled,
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}`);
-    },
-    staleTime: 10_000,
-    retry: false,
-  });
-  const savePreviewStoreFacilityCatalog = async (customFacilityTags: string[]) => {
-    if (!previewCentralMockOrigin || !previewBridgeStorePublicId) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-    const updated = await requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/facilities`, {
-      method: "PUT",
-      body: JSON.stringify({ customFacilityTags }),
-    });
-    queryClient.setQueryData(["preview-central-business-store-detail", previewBridgeStorePublicId], updated);
-    return updated;
-  };
-  const previewPartnerSettlementQuery = useQuery<CentralPartnerSettlementSummary>({
-    queryKey: ["preview-central-partner-settlement"],
-    enabled: demoMode && Boolean(previewCentralMockOrigin),
-    queryFn: async () => {
-      if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-      return requestPreviewCentralApi<CentralPartnerSettlementSummary>(previewCentralMockOrigin, "/v1/business/partner-settlement");
-    },
-    staleTime: 10_000,
-    refetchInterval: 30_000,
-  });
+  const previewBridgeCouponsQuery = trpc.business.coupons.list.useQuery({ storePublicId: previewBridgeStorePublicId }, { enabled: previewBridgeEnabled, staleTime: 15_000, refetchInterval: 30_000 });
   const previewCouponMediaQuery = useQuery({
     queryKey: ["preview-bridge-consumer-coupon-media", previewBridgeStorePublicId],
     enabled: previewBridgeEnabled && Boolean(previewCentralMockOrigin),
@@ -1396,8 +1262,6 @@ export default function Home() {
     });
   }, [liveAccountDetailQuery.data]);
   const [db, setDb] = useState<MockDatabase>(() => loadDatabase());
-  const [previewCouponSaving, setPreviewCouponSaving] = useState(false);
-  const previewCouponSavingRef = useRef(false);
   const [activeTab, setActiveTab] = useState<TabId>("home");
   const [activeFinanceTab, setActiveFinanceTab] = useState<"ad_spend" | "partner">("ad_spend");
   const [adHistoryExpanded, setAdHistoryExpanded] = useState(false);
@@ -1458,10 +1322,20 @@ export default function Home() {
     } catch { /* Fall back to the legacy single-store preference below. */ }
     return db.selectedStoreId ? { [db.selectedStoreId]: paymentSettings.subscriptionActive } : {};
   });
+  const [cardRegistrationDraft, setCardRegistrationDraft] = useState<CardRegistrationDraft>(() => emptyCardRegistrationDraft());
+  const [bankDebitDraft, setBankDebitDraft] = useState<BankDebitRegistrationDraft>(() => emptyBankDebitRegistrationDraft());
   const [paymentMethodTab, setPaymentMethodTab] = useState<"card" | "bank" | "partner" | "deposit">("card");
+  const [paymentSubscriptionConsent, setPaymentSubscriptionConsent] = useState(true);
+  const [paymentPartnerTermsConsent, setPaymentPartnerTermsConsent] = useState(false);
+  const [paymentPartnerApplicationConsent, setPaymentPartnerApplicationConsent] = useState(false);
+  const verificationDigitRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [paymentManagerOpen, setPaymentManagerOpen] = useState(false);
   const [meetupMembershipGateOpen, setMeetupMembershipGateOpen] = useState(false);
+  const [paymentFormError, setPaymentFormError] = useState("");
+  const [paymentDepositPayerName, setPaymentDepositPayerName] = useState("");
   const [walletCustomAmount, setWalletCustomAmount] = useState("");
+  const walletCustomAmountInputRef = useRef<HTMLInputElement>(null);
+  const [walletChargeProcessing, setWalletChargeProcessing] = useState(false);
   const [couponPinSettingsOpen, setCouponPinSettingsOpen] = useState(false);
   const [storeCouponPins, setStoreCouponPins] = useState<Record<string, string>>(() => {
     try {
@@ -1478,6 +1352,8 @@ export default function Home() {
   const [couponPinConfirmDraft, setCouponPinConfirmDraft] = useState("");
   const [couponPinSettingsError, setCouponPinSettingsError] = useState("");
   const [storePinVisible, setStorePinVisible] = useState(true);
+  const [partnershipApplication, setPartnershipApplication] = useState<{ name: string; bank: string; accountNumber: string; passbookFile: File | null }>({ name: "", bank: "카카오뱅크", accountNumber: "", passbookFile: null });
+  const [partnershipPayoutSummary, setPartnershipPayoutSummary] = useState<{ bankName: string; lastFour: string } | null>(null);
   const [toast, setToast] = useState("");
   const [toastDuration, setToastDuration] = useState(2800);
   const [toastCompact, setToastCompact] = useState(false);
@@ -1517,6 +1393,13 @@ export default function Home() {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [couponRegionPickerOpen, setCouponRegionPickerOpen] = useState(false);
+  const [couponRegionProvince, setCouponRegionProvince] = useState("서울특별시");
+  const [couponRegionDistrict, setCouponRegionDistrict] = useState("강남구");
+  const [couponRegionSearch, setCouponRegionSearch] = useState("");
+  const [pinCouponId, setPinCouponId] = useState("coupon-coffee");
+  const [pinClaimId, setPinClaimId] = useState("claim-coffee-01");
+  const [pinEntry, setPinEntry] = useState("");
   const [couponSection, setCouponSection] = useState<"issued" | "trial" | "storage">("issued");
   const [processedTrialApplicationsExpanded, setProcessedTrialApplicationsExpanded] = useState(false);
   const [pendingTrialApplicantsMounted, setPendingTrialApplicantsMounted] = useState(false);
@@ -1524,42 +1407,6 @@ export default function Home() {
   const trialApplicationReviewLocksRef = useRef(new Set<string>());
   const [activeTrialChatApplicationId, setActiveTrialChatApplicationId] = useState<string | null>(null);
   const [trialChatDraft, setTrialChatDraft] = useState("");
-  const [previewTrialApplications, setPreviewTrialApplications] = useState<CentralPreviewTrialApplication[]>([]);
-  const [previewTrialCampaigns, setPreviewTrialCampaigns] = useState<CentralPreviewTrialCampaign[]>([]);
-  const [previewTrialChatMessages, setPreviewTrialChatMessages] = useState<Record<string, CentralPreviewTrialChatMessage[]>>({});
-  const refreshPreviewTrialApplications = async () => {
-    if (!previewBridgeEnabled || !previewCentralMockOrigin) return;
-    const result = await requestPreviewTrialApi<{ applications: CentralPreviewTrialApplication[]; campaigns: CentralPreviewTrialCampaign[] }>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-applications`);
-    setPreviewTrialApplications(result.applications ?? []);
-    setPreviewTrialCampaigns(result.campaigns ?? []);
-  };
-  const refreshPreviewTrialChatMessages = async (applicationPublicId: string) => {
-    if (!previewCentralMockOrigin) return;
-    const rows = await requestPreviewTrialApi<CentralPreviewTrialChatMessage[]>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-applications/${encodeURIComponent(applicationPublicId)}/messages`);
-    setPreviewTrialChatMessages((current) => ({ ...current, [applicationPublicId]: rows }));
-  };
-  useEffect(() => {
-    if (!previewBridgeEnabled || !previewCentralMockOrigin) { setPreviewTrialApplications([]); setPreviewTrialCampaigns([]); return; }
-    let active = true;
-    const refresh = async () => {
-      try {
-        const result = await requestPreviewTrialApi<{ applications: CentralPreviewTrialApplication[]; campaigns: CentralPreviewTrialCampaign[] }>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-applications`);
-        if (active) { setPreviewTrialApplications(result.applications ?? []); setPreviewTrialCampaigns(result.campaigns ?? []); }
-      } catch { /* Preserve the last successful preview result during a temporary bridge outage. */ }
-    };
-    void refresh();
-    const interval = window.setInterval(() => void refresh(), 4000);
-    return () => { active = false; window.clearInterval(interval); };
-  }, [previewBridgeEnabled, previewCentralMockOrigin, previewBridgeStorePublicId]);
-  useEffect(() => {
-    const applicationId = activeTrialChatApplicationId?.startsWith("central:") ? activeTrialChatApplicationId.slice("central:".length) : null;
-    if (!applicationId || !previewBridgeEnabled || !previewCentralMockOrigin) return;
-    let active = true;
-    const refresh = async () => { try { await refreshPreviewTrialChatMessages(applicationId); } catch { /* Reconnect on the next poll. */ } };
-    void refresh();
-    const interval = window.setInterval(() => { if (active) void refresh(); }, 2000);
-    return () => { active = false; window.clearInterval(interval); };
-  }, [activeTrialChatApplicationId, previewBridgeEnabled, previewCentralMockOrigin, previewBridgeStorePublicId]);
   const trialChatMessagesEndRef = useRef<HTMLDivElement>(null);
   const [activeBookingChatId, setActiveBookingChatId] = useState<string | null>(null);
   const [bookingChatDraft, setBookingChatDraft] = useState("");
@@ -1572,7 +1419,7 @@ export default function Home() {
     window.addEventListener("keydown", closeOnEscape);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", closeOnEscape); };
   }, [activeTrialChatApplicationId]);
-  useEffect(() => { trialChatMessagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [activeTrialChatApplicationId, db.trialApplications.find((item) => item.id === activeTrialChatApplicationId)?.chatMessages?.length, previewTrialChatMessages[activeTrialChatApplicationId?.startsWith("central:") ? activeTrialChatApplicationId.slice("central:".length) : ""]?.length]);
+  useEffect(() => { trialChatMessagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [activeTrialChatApplicationId, db.trialApplications.find((item) => item.id === activeTrialChatApplicationId)?.chatMessages?.length]);
   useEffect(() => {
     if (!activeBookingChatId) return;
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") { setActiveBookingChatId(null); setBookingChatDraft(""); } };
@@ -1628,9 +1475,6 @@ export default function Home() {
   const couponDraft = activeCouponType === "special" ? specialCouponDraft : activeCouponType === "discount" ? discountCouponDraft : activeCouponType === "trial" ? trialCouponDraft : activeCouponType === "hq_free" ? hqFreeCouponDraft : meetupCouponDraft;
   const selectedCouponMedia = activeCouponType === "special" ? specialCouponMedia : activeCouponType === "discount" ? discountCouponMedia : activeCouponType === "trial" ? trialCouponMedia : activeCouponType === "hq_free" ? hqFreeCouponMedia : meetupCouponMedia;
   const couponDraftRequestedCount = couponDraft.couponType === "trial" ? couponDraft.trialRecruitmentCount : couponDraft.couponType === "hq_free" ? couponDraft.hqShipmentCount : couponDraft.quantity;
-  const selectedMonthlyFreeSend = couponDraft.couponType === "hq_free" && (couponDraft.freeDistributionMode ?? "hq") === "subscription";
-  const selectedHqReviewSend = couponDraft.couponType === "hq_free" && couponDraft.freeDistributionMode === "hq_review";
-  const selectedFreeBenefitSend = selectedMonthlyFreeSend || selectedHqReviewSend;
   const totalReservedCouponBudget = useMemo(() => db.coupons.reduce((sum, coupon) => isCouponAlwaysActive(coupon) || coupon.endDate >= todayKey() ? sum + Math.max(0, coupon.reservedBudget ?? 0) : sum, 0), [db.coupons]);
   const editingCouponRecord = editingCouponId ? db.coupons.find((coupon) => coupon.id === editingCouponId) ?? null : null;
   const editingCouponReservedBudget = editingCouponRecord && (isCouponAlwaysActive(editingCouponRecord) || editingCouponRecord.endDate >= todayKey()) ? Math.max(0, editingCouponRecord.reservedBudget ?? 0) : 0;
@@ -1649,46 +1493,6 @@ export default function Home() {
     else setMeetupCouponDraft(update);
   };
   const setCouponDraft = (update: React.SetStateAction<CouponDraft>) => setCouponDraftForType(activeCouponType, update);
-  const storeFacilityAccordion = previewBridgeEnabled ? (
-    <StoreFacilityAccordion
-      customTags={previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? []}
-      selectedTags={couponDraft.facilityTags ?? []}
-      onToggle={(tag) => setCouponDraft(current => {
-        const tags = current.facilityTags ?? [];
-        return { ...current, facilityTags: tags.includes(tag) ? tags.filter(item => item !== tag) : [...tags, tag] };
-      })}
-      onAddCustomTag={async (tag) => {
-        const catalog = previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? [];
-        await savePreviewStoreFacilityCatalog([...catalog, tag]);
-        setCouponDraft(current => ({ ...current, facilityTags: [...new Set([...(current.facilityTags ?? []), tag])] }));
-      }}
-      onRemoveCustomTag={async (tag) => {
-        const catalog = previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? [];
-        await savePreviewStoreFacilityCatalog(catalog.filter(item => item !== tag));
-        setCouponDraft(current => ({ ...current, facilityTags: (current.facilityTags ?? []).filter(item => item !== tag) }));
-      }}
-    />
-  ) : null;
-  const liveTrialFacilityAccordion = previewBridgeEnabled ? (
-    <StoreFacilityAccordion
-      customTags={previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? []}
-      selectedTags={liveTrialForm.facilityTags}
-      onToggle={(tag) => setLiveTrialForm(current => ({
-        ...current,
-        facilityTags: current.facilityTags.includes(tag) ? current.facilityTags.filter(item => item !== tag) : [...current.facilityTags, tag],
-      }))}
-      onAddCustomTag={async (tag) => {
-        const catalog = previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? [];
-        await savePreviewStoreFacilityCatalog([...catalog, tag]);
-        setLiveTrialForm(current => ({ ...current, facilityTags: [...new Set([...current.facilityTags, tag])] }));
-      }}
-      onRemoveCustomTag={async (tag) => {
-        const catalog = previewMerchantStoreDetailsQuery.data?.customFacilityTags ?? [];
-        await savePreviewStoreFacilityCatalog(catalog.filter(item => item !== tag));
-        setLiveTrialForm(current => ({ ...current, facilityTags: current.facilityTags.filter(item => item !== tag) }));
-      }}
-    />
-  ) : null;
   const setCouponMediaForType = (type: CouponType, update: React.SetStateAction<CouponMediaSelection[]>) => {
     if (type === "special") setSpecialCouponMedia(update);
     else if (type === "discount") setDiscountCouponMedia(update);
@@ -1700,8 +1504,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!demoMode) return;
-    const persistedDatabase = { ...db, coupons: db.coupons.filter(coupon => !coupon.centralPublicId) };
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(persistedDatabase)); setStorageWarning(""); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); setStorageWarning(""); }
     catch { setStorageWarning("브라우저 저장 공간이 부족해요. 큰 사진을 줄이거나 일부 사진을 삭제해 주세요."); }
   }, [db, demoMode]);
   useEffect(() => {
@@ -1730,29 +1533,17 @@ export default function Home() {
     const timer = window.setTimeout(() => setToast(""), toastDuration);
     return () => window.clearTimeout(timer);
   }, [toast, toastDuration]);
-  const activeStore = db.stores.find((store) => store.id === db.selectedStoreId) ?? db.stores[0];
   useEffect(() => {
-    const storePublicId = activeStore?.storePublicId ?? (activeStore?.id === "store-yeoksam" ? MERCHANT_PREVIEW_STORE_ID : "");
-    setPreviewBridgeStorePublicId(storePublicId);
-  }, [activeStore?.id, activeStore?.storePublicId]);
-  const currentStoreSubscriptionActive = previewBridgeEnabled ? previewSubscription?.status === "active" : storeMemberships[activeStore?.id ?? db.selectedStoreId] ?? false;
-  const localMonthlyFreeCouponQuota = useMemo(() => summarizeMonthlyFreeCouponQuota(db.coupons, couponDraft.storeId, currentStoreSubscriptionActive), [db.coupons, couponDraft.storeId, currentStoreSubscriptionActive]);
-  const freeCouponQuotaForForm = previewBridgeEnabled ? previewFreeCouponQuotaQuery.data ?? null : localMonthlyFreeCouponQuota;
-  const freeCouponIssueLimitExceeded = selectedMonthlyFreeSend && (!freeCouponQuotaForForm?.subscriptionActive || couponDraftRequestedCount > (freeCouponQuotaForForm?.remainingQuantity ?? 0));
-  const freeCouponBenefitForForm = calculateFreeCouponBenefitKrw(couponDraft.discountMode, couponDraft.discountValue, couponDraft.originalPrice);
+    if (!couponRegionPickerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setCouponRegionPickerOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [couponRegionPickerOpen]);
+  const activeStore = db.stores.find((store) => store.id === db.selectedStoreId) ?? db.stores[0];
+  const currentStoreSubscriptionActive = storeMemberships[activeStore?.id ?? db.selectedStoreId] ?? false;
   const updateCurrentStoreMembership = (subscriptionActive: boolean) => {
-    const localStoreId = activeStore?.id ?? db.selectedStoreId;
-    if (previewBridgeEnabled && previewCentralMockOrigin) {
-      const path = `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/subscription/${subscriptionActive ? "mock-payment" : "mock-failure"}`;
-      void requestPreviewCentralApi<MerchantSubscriptionView>(previewCentralMockOrigin, path, {
-        method: "POST",
-        headers: { "Idempotency-Key": `merchant-subscription:${previewBridgeStorePublicId}:${subscriptionActive ? "paid" : "failed"}:${Date.now()}` },
-        body: JSON.stringify({}),
-      }).then(subscription => {
-        setPreviewSubscription(subscription);
-        if (localStoreId) setStoreMemberships(current => ({ ...current, [localStoreId]: subscription.status === "active" }));
-      }).catch(() => undefined);
-    } else if (localStoreId) setStoreMemberships((current) => ({ ...current, [localStoreId]: subscriptionActive }));
+    const storeId = activeStore?.id ?? db.selectedStoreId;
+    if (storeId) setStoreMemberships((current) => ({ ...current, [storeId]: subscriptionActive }));
     setPaymentSettings((current) => ({ ...current, subscriptionActive }));
   };
   useEffect(() => {
@@ -1768,41 +1559,16 @@ export default function Home() {
     setStoreProfileDraft({
       name: activeStore.name, category: activeStore.category, businessSector, ...businessTypeDraft,
       businessNo: activeStore.businessNo, certificateName: activeStore.certificateName, phone: activeStore.phone,
-      isAdultOnly: resolveStoreAdultOnly(businessSector, activeStore.isAdultOnly ?? activeStore.basicInfo?.isAdultOnly),
       province: activeStore.province, district: activeStore.district, dong: activeStore.dong, dongCode: activeStore.dongCode,
       address: activeStore.address, detailAddress: activeStore.detailAddress, postalCode: activeStore.postalCode ?? "",
       jibunAddress: activeStore.jibunAddress ?? "", legalDongCode: activeStore.legalDongCode ?? "",
     });
-  }, [activeStore?.id, activeStore?.name, activeStore?.category, activeStore?.businessType, activeStore?.businessSector, activeStore?.businessMajorType, activeStore?.businessNo, activeStore?.certificateName, activeStore?.phone, activeStore?.isAdultOnly, activeStore?.basicInfo?.isAdultOnly, activeStore?.province, activeStore?.district, activeStore?.dong, activeStore?.dongCode, activeStore?.address, activeStore?.detailAddress, activeStore?.postalCode, activeStore?.jibunAddress, activeStore?.legalDongCode]);
+  }, [activeStore?.id, activeStore?.name, activeStore?.category, activeStore?.businessType, activeStore?.businessSector, activeStore?.businessMajorType, activeStore?.businessNo, activeStore?.certificateName, activeStore?.phone, activeStore?.province, activeStore?.district, activeStore?.dong, activeStore?.dongCode, activeStore?.address, activeStore?.detailAddress, activeStore?.postalCode, activeStore?.jibunAddress, activeStore?.legalDongCode]);
   const activeCoupons = useMemo(() => db.coupons.filter((coupon) => coupon.storeId === activeStore?.id), [db.coupons, activeStore?.id]);
-  const issuedCoupons = useMemo(() => activeCoupons.filter((coupon) => coupon.couponType !== "trial"), [activeCoupons]);
   const previewBridgeTestCoupons = useMemo(() => (previewBridgeCouponsQuery.data ?? []).filter((coupon) => coupon.title.startsWith("[테스트][") && coupon.storePublicId === previewBridgeStorePublicId), [previewBridgeCouponsQuery.data, previewBridgeStorePublicId]);
-  const previewBridgeAdminCoupons = useMemo(() => (previewBridgeCouponsQuery.data ?? []).filter(coupon => coupon.adminOnlyDistribution && coupon.storePublicId === previewBridgeStorePublicId), [previewBridgeCouponsQuery.data, previewBridgeStorePublicId]);
-  useEffect(() => {
-    const rows = previewBridgeCouponsQuery.data;
-    if (!previewBridgeEnabled || !rows) return;
-    const centralById = new globalThis.Map(rows.map(coupon => [coupon.publicId, coupon] as const));
-    setDb(previous => {
-      let changed = false;
-      const coupons = previous.coupons.map(coupon => {
-        if (!coupon.centralPublicId) return coupon;
-        const centralCoupon = centralById.get(coupon.centralPublicId);
-        if (!centralCoupon) return coupon;
-        const status = toMerchantPreviewCouponStatus(centralCoupon.status);
-        const adultApprovalStatus = centralCoupon.adultApprovalStatus;
-        const adultApprovalRejectionReason = centralCoupon.adultApprovalRejectionReason;
-        if (coupon.status === status && coupon.adminOnlyDistribution === centralCoupon.adminOnlyDistribution
-          && coupon.freeDistributionStatus === centralCoupon.freeDistributionStatus && coupon.notificationCount === centralCoupon.notificationCount
-          && coupon.adultApprovalStatus === adultApprovalStatus && coupon.adultApprovalRejectionReason === adultApprovalRejectionReason) return coupon;
-        changed = true;
-        return { ...coupon, status, adminOnlyDistribution: centralCoupon.adminOnlyDistribution, freeDistributionStatus: centralCoupon.freeDistributionStatus, notificationCount: centralCoupon.notificationCount, isAdultOnly: centralCoupon.isAdultOnly, adultApprovalStatus, adultApprovalRejectionReason };
-      });
-      return changed ? { ...previous, coupons } : previous;
-    });
-  }, [previewBridgeCouponsQuery.data, previewBridgeEnabled]);
   const previewCouponInfoById = useMemo(() => new globalThis.Map((previewCouponMediaQuery.data ?? []).map((item) => [item.id, item])), [previewCouponMediaQuery.data]);
   const currentStoreCouponPin = activeStore ? storeCouponPins[activeStore.id] ?? "" : "";
-  const currentStorePartnerCode = previewBridgeEnabled ? previewPartnerCode ?? "" : activeStore ? localPartnerCodeForStore(activeStore.id) : "";
+  const currentStorePartnerCode = activeStore ? localPartnerCodeForStore(activeStore.id) : "";
   const activeTrialCoupons = useMemo(() => activeCoupons.filter((coupon) => coupon.couponType === "trial"), [activeCoupons]);
   const archiveCoupons = useMemo(() => activeCoupons.filter((coupon) => !coupon.archiveDeletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [activeCoupons]);
   const pendingArchiveDeleteCoupon = db.coupons.find((coupon) => coupon.id === pendingArchiveDeleteId);
@@ -1815,19 +1581,8 @@ export default function Home() {
     return Number(aProcessed) - Number(bProcessed) || `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`);
   }), [db.bookings, activeStore?.id]);
   const activeCampaigns = db.campaigns.filter((item) => item.storeId === activeStore?.id);
-  const activeTrialApplications = useMemo(() => {
-    const local = db.trialApplications.filter((item) => item.storeId === activeStore?.id);
-    const central = previewTrialApplications.map((item): TrialApplicationRecord => ({
-      id: `central:${item.publicId}`, centralPublicId: item.publicId, centralCampaignTitle: item.campaignTitle,
-      campaignId: `central:${item.campaignPublicId}`, storeId: activeStore?.id ?? "", nickname: item.nickname,
-      profileNickname: item.nickname, phone: "", submittedAt: item.createdAt,
-      channels: [], channelStats: item.channels, preferredDate: item.preferredDate, preferredTime: item.preferredTime,
-      preferredEndTime: "", motivation: item.motivation, status: item.status === "selected" ? "selected" : item.status === "rejected" ? "rejected" : "pending",
-      chatMessages: (previewTrialChatMessages[item.publicId] ?? []).map((message) => ({ id: message.publicId, sender: message.senderRole, text: message.text, sentAt: message.createdAt })),
-    }));
-    return [...local, ...central].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-  }, [db.trialApplications, activeStore?.id, previewTrialApplications, previewTrialChatMessages]);
-  const activeTrialChatApplication = activeTrialChatApplicationId ? activeTrialApplications.find((item) => item.id === activeTrialChatApplicationId && item.storeId === activeStore?.id && item.status === "selected") ?? null : null;
+  const activeTrialApplications = useMemo(() => db.trialApplications.filter((item) => item.storeId === activeStore?.id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)), [db.trialApplications, activeStore?.id]);
+  const activeTrialChatApplication = activeTrialChatApplicationId ? db.trialApplications.find((item) => item.id === activeTrialChatApplicationId && item.storeId === activeStore?.id && item.status === "selected") ?? null : null;
   const activeBookingChat = activeBookingChatId ? db.bookings.find((item) => item.id === activeBookingChatId && item.storeId === activeStore?.id) ?? null : null;
   const activeSupporters = useMemo(() => db.supporters.filter((item) => item.storeId === activeStore?.id).sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)), [db.supporters, activeStore?.id]);
   const pendingSupporters = activeSupporters.filter((item) => item.status === "pending").length;
@@ -1835,9 +1590,21 @@ export default function Home() {
   const selectedDayBookings = selectedBookingDate === "all" ? activeBookings : activeBookings.filter((item) => item.date === selectedBookingDate);
   const currentMonthClaims = activeClaims.filter((item) => item.monthKey === monthKey()).length;
   const homeFeed = useMemo(() => activeBookings.map((item) => ({ id: item.id, type: "booking" as const, at: item.createdAt, title: `${item.customer}님 [${item.time}${item.endTime ? `~${item.endTime}` : ""} ${item.people}명]`, detail: `${formatDate(item.date)} · ${item.service}${item.memo ? ` · ${item.memo}` : ""}`, status: item.status === "pending" ? "승인 대기" : item.status === "approved" ? "예약 확정" : item.status === "visited" ? "방문 완료" : item.status === "no_show" ? "노쇼" : "취소" })).sort((a, b) => b.at.localeCompare(a.at)), [activeBookings]);
+  const pinVerifiableCoupons = activeCoupons.filter((coupon) => coupon.status === "active" && (coupon.usedCount ?? 0) < coupon.quantity && isCouponWithinPeriod(coupon) && isCouponConsumerEligible(coupon, paymentSettings.subscriptionActive));
+  const selectedPinCoupon = pinVerifiableCoupons.find((coupon) => coupon.id === pinCouponId);
+  const eligiblePinClaims = activeClaims.filter((claim) => claim.couponId === pinCouponId && claim.status === "available" && !!selectedPinCoupon && isCouponWithinPeriod(selectedPinCoupon));
+  const selectedPinClaim = eligiblePinClaims.find((claim) => claim.id === pinClaimId) ?? eligiblePinClaims[0];
   const selectedNav = navItems.find((item) => item.id === activeTab);
   const selectedCouponTargetRegions = couponDraft.targetRegions ?? [];
   const selectedCouponTargetRegionCodes = selectedCouponTargetRegions.filter((item) => !item.nationwide && !item.districtWhole).map((item) => item.code);
+  const couponRegionSearchResults = useMemo(() => couponRegionSearch.trim() ? searchAdminRegions(couponRegionSearch, { limit: 80 }) : [], [couponRegionSearch]);
+  const couponRegionTileRoadStyles = useMemo(() => searchAdminRegions("", { province: couponRegionProvince, district: couponRegionDistrict === "__no_district__" ? "" : couponRegionDistrict, limit: 600 }).map((region) => {
+    const roads = roadNamesForTown(region.dong);
+    if (roads.length === 0) return "";
+    const roadLabel = `${roads.slice(0, 2).join(" · ")} 일대`;
+    const cssRoadLabel = roadLabel.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+    return `.coupon-region-sheet .tb-region-picker__tile[title$="· ${region.code}"]::after{content:"${cssRoadLabel}";}`;
+  }).join("\n"), [couponRegionProvince, couponRegionDistrict]);
   const couponCalculatedDiscount = Math.min(Math.max(0, couponDraft.specialDiscountAmount), Math.max(0, couponDraft.originalPrice));
   const couponCalculatedPrice = Math.max(0, couponDraft.originalPrice - couponCalculatedDiscount);
   const couponCalculatedRate = couponDraft.originalPrice > 0
@@ -1895,16 +1662,14 @@ export default function Home() {
     }
   };
   const selectIndustryMajor = (major: string) => {
-    const canonicalMajor = canonicalStoreCategory(major);
-    const minor = STORE_INDUSTRY_OPTIONS[canonicalMajor]?.[0] ?? "";
-    const profile = STORE_INDUSTRY_PROFILE[canonicalMajor];
+    const minor = STORE_INDUSTRY_OPTIONS[major]?.[0] ?? "";
+    const profile = STORE_INDUSTRY_PROFILE[major];
     setBasicStoreInfoDraft((current) => ({
       ...current,
-      industryMajor: canonicalMajor,
+      industryMajor: major,
       industryMinor: minor,
       businessType: profile?.businessType ?? current.businessType,
       businessItem: minor,
-      isAdultOnly: canonicalMajor === "주류/유흥" ? true : canonicalMajor === "숙박" && current.industryMajor === "숙박" ? current.isAdultOnly === true : false,
     }));
     setIndustryDropdownOpen(null);
   };
@@ -1915,10 +1680,7 @@ export default function Home() {
   const renderIndustryDropdown = (kind: "major" | "minor") => {
     const major = kind === "major";
     const id = `basic-info-industry-${kind}`;
-    const canonicalMajor = canonicalStoreCategory(basicStoreInfoDraft.industryMajor);
-    const options: readonly string[] = major
-      ? canonicalMajor === OTHER_STORE_CATEGORY ? [OTHER_STORE_CATEGORY, ...STORE_INDUSTRY_MAJOR_OPTIONS] : STORE_INDUSTRY_MAJOR_OPTIONS
-      : STORE_INDUSTRY_OPTIONS[canonicalMajor] ?? [];
+    const options = major ? [...STORE_INDUSTRY_MAJOR_OPTIONS] : STORE_INDUSTRY_OPTIONS[basicStoreInfoDraft.industryMajor] ?? [];
     const selected = major ? basicStoreInfoDraft.industryMajor : basicStoreInfoDraft.industryMinor;
     const expanded = industryDropdownOpen === kind;
     return <div className="basic-info-category-dropdown" onBlur={(event) => {
@@ -1928,7 +1690,6 @@ export default function Home() {
         id={id}
         type="button"
         className={`basic-info-category-trigger${major ? "" : " accent"}`}
-        style={{ fontSize: 15, fontWeight: 800 }}
         aria-label={major ? "업종 대분류" : "세부 소분류"}
         aria-haspopup="listbox"
         aria-expanded={expanded}
@@ -1943,10 +1704,8 @@ export default function Home() {
           key={option}
           type="button"
           role="option"
-          disabled={major && option === OTHER_STORE_CATEGORY}
           aria-selected={selected === option}
           className="basic-info-category-option"
-          style={{ fontSize: 15, fontWeight: 800 }}
           onClick={() => major ? selectIndustryMajor(option) : selectIndustryMinor(option)}
         >{option}</button>)}
       </div> : null}
@@ -2014,12 +1773,67 @@ export default function Home() {
       setBasicPostcodeError("주소 검색창을 열지 못했어요. 주소 검색을 다시 눌러 주세요.");
     }
   };
-  const openPaymentManager = (initialTab: "card" | "bank" | "partner" | "deposit" = paymentSettings.subscriptionMethod) => {
+  const updateIdentityDigits = (index: number, rawValue: string) => {
+    const digits = rawValue.replace(/\D/g, "");
+    const current = cardRegistrationDraft.verificationNumber;
+    let nextValue = current;
+    let focusIndex = index;
+    if (digits.length > 1) {
+      nextValue = `${current.slice(0, index)}${digits}${current.slice(index + digits.length)}`.slice(0, 7);
+      focusIndex = Math.min(index + digits.length, 6);
+    } else if (digits.length === 1) {
+      nextValue = `${current.slice(0, index)}${digits}${current.slice(index + 1)}`.slice(0, 7);
+      focusIndex = Math.min(index + 1, 6);
+    } else {
+      nextValue = `${current.slice(0, index)}${current.slice(index + 1)}`.slice(0, 7);
+    }
+    setPaymentFormError("");
+    setCardRegistrationDraft((draft) => ({ ...draft, verificationNumber: nextValue }));
+    requestAnimationFrame(() => verificationDigitRefs.current[focusIndex]?.focus());
+  };
+  const handleIdentityDigitKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      const current = cardRegistrationDraft.verificationNumber;
+      const previousIndex = Math.max(0, index - 1);
+      const removeAt = current[index] ? index : previousIndex;
+      const nextValue = current.slice(0, removeAt);
+      setPaymentFormError("");
+      setCardRegistrationDraft((draft) => ({ ...draft, verificationNumber: nextValue }));
+      requestAnimationFrame(() => {
+        const previousInput = verificationDigitRefs.current[previousIndex];
+        previousInput?.focus();
+        previousInput?.select();
+      });
+      return;
+    }
+    if (event.key === "ArrowLeft" && index > 0) { event.preventDefault(); verificationDigitRefs.current[index - 1]?.focus(); }
+    if (event.key === "ArrowRight" && index < 6) { event.preventDefault(); verificationDigitRefs.current[index + 1]?.focus(); }
+  };
+  const openPaymentManager = (initialTab: "card" | "bank" | "partner" | "deposit" = paymentSettings.subscriptionMethod, preselectSubscription = false) => {
+    verificationDigitRefs.current = [];
+    setCardRegistrationDraft(emptyCardRegistrationDraft());
+    setBankDebitDraft(emptyBankDebitRegistrationDraft(paymentSettings.subscriptionMethod === "bank" ? paymentSettings.bankName : PAYMENT_BANKS[0]));
+    setPartnershipApplication({ name: "", bank: "카카오뱅크", accountNumber: "", passbookFile: null });
+    setPaymentDepositPayerName("");
     setPaymentMethodTab(initialTab);
+    setPaymentSubscriptionConsent(preselectSubscription || currentStoreSubscriptionActive);
+    setPaymentPartnerTermsConsent(false);
+    setPaymentPartnerApplicationConsent(false);
+    setPaymentFormError("");
     setPaymentManagerOpen(true);
   };
   const closePaymentManager = (returnToWallet = false) => {
+    verificationDigitRefs.current = [];
+    setCardRegistrationDraft(emptyCardRegistrationDraft());
+    setBankDebitDraft(emptyBankDebitRegistrationDraft());
+    setPartnershipApplication({ name: "", bank: "카카오뱅크", accountNumber: "", passbookFile: null });
+    setPaymentDepositPayerName("");
+    setPaymentSubscriptionConsent(false);
+    setPaymentPartnerTermsConsent(false);
+    setPaymentPartnerApplicationConsent(false);
     setPaymentMethodTab("card");
+    setPaymentFormError("");
     setPaymentManagerOpen(false);
     if (returnToWallet) {
       setAccountSubpage("main");
@@ -2028,24 +1842,17 @@ export default function Home() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
-  const saveBasicInfoEditor = async (event: FormEvent<HTMLFormElement>) => {
+  const submitPaymentManager = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPaymentFormError("PG·다날 및 파트너 정산 연동 전이라 신청을 완료할 수 없습니다.");
+  };
+  const saveBasicInfoEditor = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!basicStoreInfoDraft.name.trim() || !basicStoreInfoDraft.representative.trim()) { notify("상호명과 대표자명을 입력해 주세요."); return; }
     if (basicStoreInfoDraft.businessNo.replace(/\D/g, "").length !== 10) { notify("사업자등록번호 10자리를 입력해 주세요."); return; }
     if (!basicStoreInfoDraft.roadAddress.trim()) { notify("도로명 주소를 검색해 선택해 주세요."); return; }
     if (!activeStore) { notify("먼저 매장을 등록해 주세요."); return; }
     const next = normalizeBasicStoreInfo({ ...basicStoreInfoDraft, name: basicStoreInfoDraft.name.trim(), representative: basicStoreInfoDraft.representative.trim(), businessNo: formatBusinessRegistration(basicStoreInfoDraft.businessNo), storePhone: formatPhoneInput(basicStoreInfoDraft.storePhone), ownerPhone: formatPartnerPhoneInput(basicStoreInfoDraft.ownerPhone) });
-    if (demoMode && previewCentralMockOrigin && activeStore.storePublicId) {
-      try {
-        await requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(activeStore.storePublicId)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ name: next.name, category: next.industryMajor, subcategory: next.industryMinor, isAdultOnly: next.isAdultOnly === true, district: next.district ?? activeStore.district, dongCode: next.dongCode ?? activeStore.dongCode, address: [next.roadAddress, next.detailAddress].filter(Boolean).join(", "), phone: next.storePhone }),
-        });
-      } catch (error) {
-        notify(error instanceof Error ? error.message : "사업장 정보를 공용 Mock에 저장하지 못했습니다.");
-        return;
-      }
-    }
     setBasicStoreInfo(next);
     setBasicStoreInfoDraft(next);
     setDb((current) => ({
@@ -2055,7 +1862,7 @@ export default function Home() {
     }));
     setBasicInfoOpen(false);
     setBasicPostcodeLoading(false);
-    notify("사업장 정보가 성공적으로 수정되었습니다.");
+    notify("매장 기본 정보가 성공적으로 수정되었습니다.");
   };
   const openAddressSearch = (target: AddressSearchTarget) => {
     setAddressSearchTarget(target);
@@ -2163,17 +1970,57 @@ export default function Home() {
       </div>
     );
   };
-  const updateCouponRegionTarget = (nextTarget: CouponRegionTarget) => {
-    const targetRegions = isCouponRegionTarget(nextTarget) ? legacyCouponRegionsForTarget(nextTarget) : [];
-    setCouponDraft((previous) => ({
-      ...previous,
-      targetScope: nextTarget.targetScope,
-      targetAreaLevel: nextTarget.targetAreaLevel,
-      targetDistrictCode: nextTarget.targetDistrictCode,
-      targetDongCodes: [...nextTarget.targetDongCodes],
-      targetRegions,
-      targetDong: couponTargetDongLabel(targetRegions),
-    }));
+  const updateCouponTargetRegions = (update: (current: CouponTargetRegion[]) => CouponTargetRegion[]) => {
+    setCouponDraft((prev) => {
+      const proposed = update(prev.targetRegions ?? []);
+      const unique = proposed.filter((item, index) => proposed.findIndex((candidate) => candidate.code === item.code) === index);
+      const normalized = unique.some((item) => item.nationwide)
+        ? [NATIONWIDE_COUPON_TARGET]
+        : unique.filter((item) => item.districtWhole || !unique.some((candidate) => candidate.districtWhole && candidate.province === item.province && candidate.district === item.district));
+      return { ...prev, targetRegions: normalized, targetDong: couponTargetDongLabel(normalized) };
+    });
+  };
+  const updateCouponTargetRegionCodes = (codes: string[]) => {
+    const targets = codes.flatMap((code) => {
+      const region = findAdminRegionByCode(code);
+      return region ? [couponTargetFromAdminRegion(region)] : [];
+    });
+    updateCouponTargetRegions((current) => [...current.filter((item) => item.nationwide || item.districtWhole), ...targets]);
+  };
+  const chooseCouponRegionProvince = (province: string) => {
+    setCouponRegionProvince(province);
+    setCouponRegionSearch("");
+    if (province === "전국") {
+      setCouponRegionDistrict("");
+      updateCouponTargetRegions(() => [NATIONWIDE_COUPON_TARGET]);
+      return;
+    }
+    const first = (province === "서울특별시" ? adminRegions.find((item) => item.province === province && item.district === "강남구") : undefined)
+      ?? adminRegions.find((item) => item.province === province);
+    setCouponRegionDistrict(first ? first.district || "__no_district__" : "");
+    updateCouponTargetRegions((current) => current.filter((item) => !item.nationwide));
+  };
+  const toggleCouponTargetDistrict = () => {
+    if (!couponRegionProvince || couponRegionProvince === "전국" || !couponRegionDistrict || couponRegionDistrict === "__no_district__") return;
+    const target = couponTargetWholeDistrict(couponRegionProvince, couponRegionDistrict);
+    updateCouponTargetRegions((current) => current.some((selected) => selected.code === target.code)
+      ? current.filter((selected) => selected.code !== target.code)
+      : [...current.filter((selected) => !selected.nationwide && (selected.province !== target.province || selected.district !== target.district)), target]);
+  };
+  const removeCouponTargetRegion = (code: string) => {
+    updateCouponTargetRegions((current) => current.filter((item) => item.code !== code));
+    if (code === NATIONWIDE_COUPON_TARGET.code) {
+      const province = activeStore?.province ?? "서울특별시";
+      const first = adminRegions.find((item) => item.province === province);
+      setCouponRegionProvince(province);
+      setCouponRegionDistrict(first ? first.district || "__no_district__" : "");
+    }
+  };
+  const openCouponRegionPicker = () => {
+    setCouponRegionSearch("");
+    setCouponRegionProvince("서울특별시");
+    setCouponRegionDistrict("강남구");
+    setCouponRegionPickerOpen(true);
   };
   const openCouponCalendar = (target: "start" | "end") => {
     const value = target === "start" ? couponDraft.startDate : couponDraft.endDate;
@@ -2196,6 +2043,7 @@ export default function Home() {
     closePaymentManager();
     setActiveBookingChatId(null);
     setBookingChatDraft("");
+    if (tab === "pin") { setPinEntry(""); setModal("pin"); return; }
     if (tab === "my") setMySection("profile");
     if (tab === "home") setHomeBookingsExpanded(false);
     if (tab === "campaigns") {
@@ -2211,10 +2059,8 @@ export default function Home() {
     closeAddressSearch();
     const currentStore = store === null ? undefined : store ?? activeStore;
     setEditingStoreId(currentStore?.id ?? null);
-    setStoreReferralCodeDraft("");
     setStoreDraft(currentStore ? {
       name: currentStore.name, category: currentStore.category, businessType: currentStore.businessType, businessNo: currentStore.businessNo,
-      isAdultOnly: resolveStoreAdultOnly(currentStore.category, currentStore.isAdultOnly ?? currentStore.basicInfo?.isAdultOnly),
       certificateName: currentStore.certificateName, phone: currentStore.phone, province: currentStore.province, district: currentStore.district,
       dong: currentStore.dong, dongCode: currentStore.dongCode, address: currentStore.address, detailAddress: currentStore.detailAddress,
       postalCode: currentStore.postalCode ?? "", jibunAddress: currentStore.jibunAddress ?? "", legalDongCode: currentStore.legalDongCode ?? "",
@@ -2241,6 +2087,7 @@ export default function Home() {
     const isCopy = mode === "copy";
     setCouponChargePrompt(null);
     setCouponCalendarTarget(null);
+    setCouponRegionPickerOpen(false);
     setEditingCouponId(coupon && !isCopy ? coupon.id : null);
     const storeForCoupon = coupon ? db.stores.find((store) => store.id === coupon.storeId) : activeStore;
     const defaultStoreRegion = storeForCoupon
@@ -2259,21 +2106,24 @@ export default function Home() {
             return matches.map(couponTargetFromAdminRegion);
           })()
       : defaultStoreRegion ? [couponTargetFromAdminRegion(defaultStoreRegion)] : [];
-    const storedExplicitTarget = coupon && isCouponRegionTarget(coupon) ? normalizeCouponRegionTarget(coupon) : legacyCouponTarget(initialTargets);
-    const initialExplicitTarget = coupon ? storedExplicitTarget : defaultStoreRegion ? createDongCouponTarget([defaultStoreRegion.code]) : emptyCouponRegionTarget();
+    const firstRegion = initialTargets.find((item) => !item.nationwide);
+    const initialProvince = initialTargets.some((item) => item.nationwide) ? "전국" : firstRegion?.province ?? storeForCoupon?.province ?? "서울특별시";
+    const initialDistrict = initialProvince === "전국" ? "" : firstRegion?.district || adminRegions.find((item) => matchesAddressProvince(item.province, item.district, initialProvince) && item.district)?.district || "__no_district__";
     const targetDongLabel = couponTargetDongLabel(initialTargets);
     const baseDrafts = emptyCouponDrafts(storeForCoupon?.id ?? activeStore?.id ?? "");
     const independentDefaultTargets: CouponTargetRegion[] = defaultStoreRegion ? [couponTargetFromAdminRegion(defaultStoreRegion)] : [];
-    const independentDefaultTarget = defaultStoreRegion ? createDongCouponTarget([defaultStoreRegion.code]) : emptyCouponRegionTarget();
     const independentDefaultDong = couponTargetDongLabel(independentDefaultTargets) || storeForCoupon?.dong || baseDrafts.special.targetDong;
     const defaultDrafts: Record<CouponType, CouponDraft> = {
-      special: { ...baseDrafts.special, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], ...independentDefaultTarget },
-      discount: { ...baseDrafts.discount, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], ...independentDefaultTarget },
-      trial: { ...baseDrafts.trial, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], ...independentDefaultTarget },
-      hq_free: { ...baseDrafts.hq_free, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], ...independentDefaultTarget },
-      meetup: { ...baseDrafts.meetup, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], ...independentDefaultTarget, alwaysActive: false },
+      special: { ...baseDrafts.special, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets] },
+      discount: { ...baseDrafts.discount, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets] },
+      trial: { ...baseDrafts.trial, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets] },
+      hq_free: { ...baseDrafts.hq_free, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets] },
+      meetup: { ...baseDrafts.meetup, targetDong: independentDefaultDong, targetRegions: [...independentDefaultTargets], alwaysActive: false },
     };
     const defaultDraft = defaultDrafts.special;
+    setCouponRegionProvince(initialProvince);
+    setCouponRegionDistrict(initialDistrict);
+    setCouponRegionSearch("");
     const initialCouponType: CouponType = coupon ? (coupon.couponType ?? "discount") : requestedType ?? "special";
     const specialDiscountAmount = coupon
       ? coupon.specialDiscountAmount ?? (initialCouponType === "special" && coupon.discountMode === "rate" ? Math.round(coupon.originalPrice * coupon.discountValue / 100) : coupon.discountValue)
@@ -2286,9 +2136,9 @@ export default function Home() {
       originalPrice: initialCouponType === "trial" ? 0 : coupon.originalPrice,
       specialDiscountAmount: initialCouponType === "special" ? specialDiscountAmount : 0, serviceGift: coupon.serviceGift ?? "",
       minimumSpend: coupon.minimumSpend, dailyLimit: coupon.dailyLimit, startDate: initialCouponType === "special" || isCopy || initialCouponType === "meetup" ? todayKey() : coupon.startDate, endDate: initialCouponType === "special" ? (!isCopy && coupon.endDate >= todayKey() ? coupon.endDate : offsetDate(initialSpecialValidityDays - 1)) : initialCouponType === "meetup" ? "9999-12-31" : isCopy ? offsetDate(30) : coupon.endDate, specialValidityDays: initialCouponType === "special" ? initialSpecialValidityDays : defaultDrafts[initialCouponType].specialValidityDays,
-      quantity: coupon.quantity, targetDong: targetDongLabel || coupon.targetDong, targetRegions: initialTargets, ...initialExplicitTarget,
+      quantity: coupon.quantity, targetDong: targetDongLabel || coupon.targetDong, targetRegions: initialTargets,
       radiusKm: normalizeCouponRadiusKm(coupon.radiusKm), pin: isCopy ? defaultDrafts[initialCouponType].pin : coupon.pin, status: isCopy ? "active" : coupon.status, archiveDeletedAt: isCopy ? undefined : coupon.archiveDeletedAt,
-      targetGender: coupon.targetGender ?? "all", targetAges: coupon.targetAges?.length ? [...coupon.targetAges] : ["all"], couponType: initialCouponType, minorRestricted: !isCopy && Boolean(coupon.minorRestricted),
+      targetGender: coupon.targetGender ?? "all", targetAges: coupon.targetAges?.length ? [...coupon.targetAges] : ["all"], couponType: initialCouponType,
       specialCutoffTime: initialCouponType === "special" ? coupon.specialCutoffTime ?? "" : "",
       trialBenefit: initialCouponType === "trial" ? coupon.trialBenefit ?? "" : "",
       trialRecruitmentCount: initialCouponType === "trial" ? coupon.trialRecruitmentCount ?? coupon.quantity : defaultDrafts.trial.trialRecruitmentCount,
@@ -2300,7 +2150,7 @@ export default function Home() {
       alwaysActive: initialCouponType === "meetup" ? Boolean(coupon.alwaysActive) : false,
       meetupBenefitMode: initialCouponType === "meetup" ? coupon.meetupBenefitMode ?? (coupon.discountMode === "service" ? "service" : "discount") : "discount",
       meetupServiceBenefit: initialCouponType === "meetup" ? coupon.meetupServiceBenefit ?? coupon.serviceGift ?? "" : "",
-    } : { ...defaultDrafts[initialCouponType], targetDong: targetDongLabel || activeStore?.dong || defaultDrafts[initialCouponType].targetDong, targetRegions: initialTargets, ...initialExplicitTarget };
+    } : { ...defaultDrafts[initialCouponType], targetDong: targetDongLabel || activeStore?.dong || defaultDrafts[initialCouponType].targetDong, targetRegions: initialTargets };
     setActiveCouponType(initialCouponType);
     setCouponDraftForType("special", initialCouponType === "special" ? { ...initialDraft, couponType: "special" } : defaultDrafts.special);
     setCouponDraftForType("discount", initialCouponType === "discount" ? { ...initialDraft, couponType: "discount" } : defaultDrafts.discount);
@@ -2329,6 +2179,7 @@ export default function Home() {
   const closeCouponModal = () => {
     [...specialCouponMedia, ...discountCouponMedia, ...trialCouponMedia, ...hqFreeCouponMedia, ...meetupCouponMedia].forEach((item) => { if (item.previewUrl.startsWith("blob:")) URL.revokeObjectURL(item.previewUrl); });
     setCouponCalendarTarget(null);
+    setCouponRegionPickerOpen(false);
     setCouponMediaBusy(false);
     setCouponChargePrompt(null);
     setCouponGuideOpen(false);
@@ -2344,6 +2195,7 @@ export default function Home() {
     setCouponChargePrompt(null);
     if (modal === "coupon") closeCouponModal();
     else setModal(null);
+    setPinEntry("");
     setWalletCustomAmount("");
     switchTab("finance");
     window.setTimeout(() => document.getElementById("wallet-topup-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 90);
@@ -2418,63 +2270,25 @@ export default function Home() {
     if (!storeDraft.address.trim()) { notify("주소 검색으로 도로명 주소를 선택해 주세요."); return; }
     const id = editingStoreId ?? makeId("store");
     const code = storeDraft.dongCode || currentDongCode(storeDraft.province, storeDraft.district, storeDraft.dong);
-    if (!adminRegions.some((region) => region.code === code)) { notify("정본 행정동을 선택해 주세요."); return; }
     const previousStore = db.stores.find((store) => store.id === editingStoreId);
     const completeAddress = [storeDraft.address.trim(), storeDraft.detailAddress.trim()].filter(Boolean).join(", ");
     const sector = businessSectorForCategory(storeDraft.category, storeDraft.businessType);
     const minor = BUSINESS_SECTOR_DETAILS[sector].includes(storeDraft.businessType) ? storeDraft.businessType : BUSINESS_SECTOR_DETAILS[sector][0];
-    const nextBase = storeRecord({ ...storeDraft, id, category: sector, businessSector: sector, businessMajorType: sector, isAdultOnly: resolveStoreAdultOnly(sector, storeDraft.isAdultOnly), businessType: minor, dongCode: code, satisfaction: previousStore?.satisfaction, operatingStatus: previousStore?.operatingStatus, address: storeDraft.address.trim(), ...mapUrls(completeAddress) });
+    const nextBase = storeRecord({ ...storeDraft, id, category: sector, businessSector: sector, businessMajorType: sector, businessType: minor, dongCode: code, satisfaction: previousStore?.satisfaction, operatingStatus: previousStore?.operatingStatus, address: storeDraft.address.trim(), ...mapUrls(completeAddress) });
     const previousInfo = previousStore?.basicInfo ?? basicStoreInfoFromStoreRecord(nextBase);
-    const nextInfo = normalizeBasicStoreInfo({ ...previousInfo, name: nextBase.name, businessNo: nextBase.businessNo, storePhone: nextBase.phone, postalCode: nextBase.postalCode ?? "", roadAddress: nextBase.address, detailAddress: nextBase.detailAddress, businessType: STORE_INDUSTRY_PROFILE[sector].businessType, businessItem: minor, industryMajor: sector, industryMinor: minor, isAdultOnly: nextBase.isAdultOnly, province: nextBase.province, district: nextBase.district, dong: nextBase.dong, dongCode: nextBase.dongCode, jibunAddress: nextBase.jibunAddress, legalDongCode: nextBase.legalDongCode });
+    const nextInfo = normalizeBasicStoreInfo({ ...previousInfo, name: nextBase.name, businessNo: nextBase.businessNo, storePhone: nextBase.phone, postalCode: nextBase.postalCode ?? "", roadAddress: nextBase.address, detailAddress: nextBase.detailAddress, businessType: STORE_INDUSTRY_PROFILE[sector].businessType, businessItem: minor, industryMajor: sector, industryMinor: minor, province: nextBase.province, district: nextBase.district, dong: nextBase.dong, dongCode: nextBase.dongCode, jibunAddress: nextBase.jibunAddress, legalDongCode: nextBase.legalDongCode });
     const next = syncBasicStoreInfoToRecord(nextBase, nextInfo);
     const action = editingStoreId ? "stores.update" : "stores.create";
-    try {
-      let storePublicId = previousStore?.storePublicId;
-      if (demoMode && previewCentralMockOrigin && editingStoreId && storePublicId) {
-        const updated = await requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(storePublicId)}`, {
-          method: "PUT",
-          body: JSON.stringify({ name: next.name, category: next.category, subcategory: next.businessType, isAdultOnly: next.isAdultOnly === true, district: next.district, dongCode: next.dongCode, address: next.address, phone: next.phone }),
-        });
-        storePublicId = updated.storePublicId;
-      } else if (demoMode && previewCentralMockOrigin && !editingStoreId) {
-        const registered = await requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, "/v1/business/stores", {
-          method: "POST",
-          headers: { "Idempotency-Key": `merchant-store-register:${id}` },
-          body: JSON.stringify({
-            name: next.name,
-            category: next.category,
-            subcategory: next.businessType,
-            isAdultOnly: next.isAdultOnly === true,
-            district: next.district,
-            dongCode: next.dongCode,
-            address: next.address,
-            phone: next.phone,
-            referralCode: storeReferralCodeDraft.trim().toUpperCase() || undefined,
-          }),
-        });
-        storePublicId = registered.storePublicId;
-      }
-      const persistedNext = storePublicId ? { ...next, storePublicId } : next;
-      const result = await mockApi.mutate(action, persistedNext);
-      if (editingStoreId) setDb((prev) => ({
-        ...prev, stores: prev.stores.map((store) => store.id === editingStoreId ? result.data : store),
-        profile: editingStoreId === prev.selectedStoreId ? { ...prev.profile, businessName: result.data.name, businessNo: result.data.businessNo, certificateName: result.data.certificateName, phone: result.data.basicInfo?.ownerPhone ?? prev.profile.phone } : prev.profile,
-      }));
-      else setDb((prev) => ({
-        ...prev, stores: [result.data, ...prev.stores], selectedStoreId: result.data.id,
-        profile: { ...prev.profile, businessName: result.data.name, businessNo: result.data.businessNo, certificateName: result.data.certificateName, phone: result.data.basicInfo?.ownerPhone ?? prev.profile.phone },
-      }));
-      if (storePublicId) setPreviewBridgeStorePublicId(storePublicId);
-      if (demoMode) {
-        void queryClient.invalidateQueries({ queryKey: ["preview-central-business-stores"] });
-        if (storePublicId) void queryClient.invalidateQueries({ queryKey: ["preview-central-business-store-detail", storePublicId] });
-        void queryClient.invalidateQueries({ queryKey: ["preview-central-partner-settlement"] });
-      }
-      setModal(null);
-      notify(editingStoreId ? "매장 정보를 수정했어요." : "새 매장을 등록했어요.");
-    } catch (error) {
-      notify(error instanceof Error ? error.message : "매장 등록 정보를 저장하지 못했어요.");
-    }
+    const result = await mockApi.mutate(action, next);
+    if (editingStoreId) setDb((prev) => ({
+      ...prev, stores: prev.stores.map((store) => store.id === editingStoreId ? result.data : store),
+      profile: editingStoreId === prev.selectedStoreId ? { ...prev.profile, businessName: result.data.name, businessNo: result.data.businessNo, certificateName: result.data.certificateName, phone: result.data.basicInfo?.ownerPhone ?? prev.profile.phone } : prev.profile,
+    }));
+    else setDb((prev) => ({
+      ...prev, stores: [result.data, ...prev.stores], selectedStoreId: result.data.id,
+      profile: { ...prev.profile, businessName: result.data.name, businessNo: result.data.businessNo, certificateName: result.data.certificateName, phone: result.data.basicInfo?.ownerPhone ?? prev.profile.phone },
+    }));
+    setModal(null); notify(editingStoreId ? "매장 정보를 수정했어요." : "새 매장을 등록했어요.");
   };
   const saveBusinessProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -2493,24 +2307,10 @@ export default function Home() {
       postalCode: storeProfileDraft.postalCode ?? "", roadAddress: storeProfileDraft.address.trim(), detailAddress: storeProfileDraft.detailAddress.trim(),
       businessType: STORE_INDUSTRY_PROFILE[storeProfileDraft.businessSector].businessType, businessItem: businessType,
       industryMajor: storeProfileDraft.businessSector, industryMinor: businessType,
-      isAdultOnly: resolveStoreAdultOnly(storeProfileDraft.businessSector, storeProfileDraft.isAdultOnly),
       province: storeProfileDraft.province, district: storeProfileDraft.district, dong: storeProfileDraft.dong, dongCode,
       jibunAddress: storeProfileDraft.jibunAddress ?? "", legalDongCode: storeProfileDraft.legalDongCode ?? "",
     });
     const updatedStore = syncBasicStoreInfoToRecord({ ...activeStore, certificateName: storeProfileDraft.certificateName }, basicInfo);
-    if (demoMode && previewCentralMockOrigin && activeStore.storePublicId) {
-      try {
-        await requestPreviewCentralApi<CentralBusinessStoreView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(activeStore.storePublicId)}`, {
-          method: "PUT",
-          body: JSON.stringify({ name: updatedStore.name, category: updatedStore.category, subcategory: updatedStore.businessType, isAdultOnly: updatedStore.isAdultOnly === true, district: updatedStore.district, dongCode: updatedStore.dongCode, address: updatedStore.address, phone: updatedStore.phone }),
-        });
-        void queryClient.invalidateQueries({ queryKey: ["preview-central-business-stores"] });
-        void queryClient.invalidateQueries({ queryKey: ["preview-central-business-store-detail", activeStore.storePublicId] });
-      } catch (error) {
-        notify(error instanceof Error ? error.message : "사업장 정보를 공용 Mock에 저장하지 못했습니다.");
-        return;
-      }
-    }
     const result = await mockApi.mutate("store.profile.verify", updatedStore);
     setDb((prev) => ({
       ...prev,
@@ -2584,24 +2384,10 @@ export default function Home() {
   }));
   const saveCoupon = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const monthlyFreeSend = selectedMonthlyFreeSend;
-    const hqReviewSend = selectedHqReviewSend;
-    const selectedFreeBenefitSend = monthlyFreeSend || hqReviewSend;
-    const isFreeSend = couponDraft.couponType === "hq_free";
     if (couponDraft.couponType === "meetup" && !currentStoreSubscriptionActive) { setMeetupMembershipGateOpen(true); return; }
-    if (!isFreeSend && couponDraftRequestedCount > couponMaxIssueCount) {
+    if (couponDraftRequestedCount > couponMaxIssueCount) {
       setCouponChargePrompt({ kind: "issue", inputCount: couponDraftRequestedCount, requiredAmount: couponDraftRequestedCount * COUPON_ISSUE_UNIT_COST, currentAmount: couponAvailableBalance });
       return;
-    }
-    if (monthlyFreeSend) {
-      const quota = previewBridgeEnabled ? previewFreeCouponQuotaQuery.data : localMonthlyFreeCouponQuota;
-      if (!quota) { notify("당월 무료 발행량을 확인할 수 없어 발행할 수 없습니다."); return; }
-      if (!quota.subscriptionActive) { notify("월 구독 무료 쿠폰은 현재 유효한 사업자 정기구독 매장만 발행할 수 있습니다."); return; }
-      if (couponDraftRequestedCount < 1 || couponDraftRequestedCount > quota.remainingQuantity) { notify(`당월 잔여 발행 한도 ${quota.remainingQuantity}건 이내로 입력해 주세요.`); return; }
-      const benefitKrw = calculateFreeCouponBenefitKrw(couponDraft.discountMode, couponDraft.discountValue, couponDraft.originalPrice);
-      if (benefitKrw === null || benefitKrw < 1 || benefitKrw > SUBSCRIPTION_FREE_COUPON_BENEFIT_LIMIT_KRW) { notify("월 구독 무료 쿠폰의 실제 혜택 금액은 5,000원 이하여야 합니다."); return; }
-      if (couponDraft.discountMode === "amount" && couponDraft.discountValue > couponDraft.originalPrice) { notify("정액 할인은 정상 가격을 넘을 수 없습니다."); return; }
-      if (couponDraft.discountMode === "service" && !couponDraft.hqProductName.trim()) { notify("서비스 쿠폰의 품목명을 입력해 주세요."); return; }
     }
     const existing = db.coupons.find((item) => item.id === editingCouponId);
     if (previewBridgeEnabled && existing?.centralPublicId) { notify("통합 Preview에서는 중앙에 발행된 쿠폰의 내용 수정은 아직 지원하지 않습니다. 새 쿠폰을 발행해 주세요."); return; }
@@ -2622,7 +2408,7 @@ export default function Home() {
       : couponDraft.couponType === "hq_free" ? couponDraft.hqShipmentCount : couponDraft.quantity;
     const alreadyRedeemedCount = existing ? Math.max(existing.usedCount ?? 0, db.redemptions.filter((item) => item.couponId === existing.id).length) : 0;
     const distributionMultiplier = normalizeCouponDistributionMultiplier(existing?.distributionMultiplier, couponDraft.couponType);
-    const distributionQuantity = monthlyFreeSend ? issuedQuantity : issuedQuantity * distributionMultiplier;
+    const distributionQuantity = issuedQuantity * distributionMultiplier;
     if (!couponDraft.title.trim()) { notify("쿠폰 제목을 입력해 주세요."); return; }
     if (couponDraft.couponType === "special") {
       if (couponDraft.originalPrice <= 0) { notify("정상 가격을 1원 이상 입력해 주세요."); return; }
@@ -2647,14 +2433,8 @@ export default function Home() {
     }
     if (couponDraft.couponType === "hq_free") {
       if (!couponDraft.hqProductName.trim()) { notify("발송 상품명을 입력해 주세요."); return; }
+      if (couponDraft.originalPrice < 1) { notify("정상 가격을 1원 이상 입력해 주세요."); return; }
       if (couponDraft.hqShipmentCount < 1) { notify("발송 수량은 1개 이상 입력해 주세요."); return; }
-      if (!monthlyFreeSend && couponDraft.originalPrice < 1) { notify("정상 가격을 1원 이상 입력해 주세요."); return; }
-      if (monthlyFreeSend && couponDraft.discountMode === "amount" && (couponDraft.discountValue < 1 || couponDraft.discountValue > couponDraft.originalPrice)) { notify("정액 할인은 1원 이상, 정상 가격 이하로 입력해 주세요."); return; }
-      if (monthlyFreeSend && couponDraft.discountMode === "rate" && (couponDraft.discountValue < 1 || couponDraft.discountValue > 100)) { notify("정률 할인은 1% 이상, 100% 이하로 입력해 주세요."); return; }
-      if (monthlyFreeSend && couponDraft.discountMode === "service" && (couponDraft.originalPrice < 1 || couponDraft.originalPrice > SUBSCRIPTION_FREE_COUPON_BENEFIT_LIMIT_KRW)) { notify("서비스 쿠폰의 정상 판매가는 1원 이상 5,000원 이하여야 합니다."); return; }
-      if (hqReviewSend && couponDraft.discountMode === "amount" && (couponDraft.discountValue < 1 || couponDraft.discountValue > couponDraft.originalPrice)) { notify("정액 할인은 1원 이상, 정상 가격 이하로 입력해 주세요."); return; }
-      if (hqReviewSend && couponDraft.discountMode === "rate" && (couponDraft.discountValue < 1 || couponDraft.discountValue > 100)) { notify("정률 할인은 1% 이상, 100% 이하로 입력해 주세요."); return; }
-      if (hqReviewSend && (freeCouponBenefitForForm === null || freeCouponBenefitForForm <= HQ_REVIEW_MINIMUM_BENEFIT_KRW)) { notify("본사 심사 요청은 실제 혜택이 5,000원을 초과해야 합니다."); return; }
     }
     if (couponDraft.couponType === "meetup") {
       if (couponDraft.meetupBenefitMode === "discount") {
@@ -2665,27 +2445,7 @@ export default function Home() {
     }
     if (existing && issuedQuantity < alreadyRedeemedCount) { notify(`이미 사용 완료된 ${alreadyRedeemedCount}건보다 목표 수량을 적게 설정할 수 없어요.`); return; }
     if (couponDateRange.startDate > couponDateRange.endDate) { notify("사용 종료일은 시작일 이후로 설정해 주세요."); return; }
-    const useStoreRadiusTarget = couponDraft.couponType === "special" && (!existing || existing.targetMode === "store_radius");
-    let explicitTarget: CouponRegionTarget | CouponStoreRadiusTarget;
-    let targetRegion: CouponRegionTarget | null;
-    if (useStoreRadiusTarget) {
-      explicitTarget = createStoreRadiusCouponTarget();
-      targetRegion = null;
-    } else {
-      const submittedTarget = {
-        targetScope: couponDraft.targetScope,
-        targetAreaLevel: couponDraft.targetAreaLevel,
-        targetDistrictCode: couponDraft.targetDistrictCode,
-        targetDongCodes: couponDraft.targetDongCodes,
-      } satisfies CouponRegionTarget;
-      if (submittedTarget.targetScope === "none" || !isCouponRegionTarget(submittedTarget)) {
-        notify(submittedTarget.targetScope === "dong" ? "대상 읍·면·동을 한 곳 이상 선택해 주세요." : "쿠폰 대상 지역을 정본 행정구역으로 선택해 주세요.");
-        return;
-      }
-      targetRegion = normalizeCouponRegionTarget(submittedTarget);
-      explicitTarget = targetRegion;
-    }
-    const legacyTargetCodes = targetRegion ? couponRegionTargetToLegacyCodes(targetRegion) : [];
+    if (!(couponDraft.targetRegions ?? []).length) { notify("대상 지역을 한 곳 이상 선택해 주세요."); return; }
     const media: CouponMediaRecord[] = [];
     try {
       for (const item of selectedCouponMedia) {
@@ -2720,25 +2480,21 @@ export default function Home() {
     const wasEditing = Boolean(editingCouponId);
     const savedCouponType = couponDraft.couponType;
     const id = editingCouponId ?? makeId("coupon");
-    const reservedBudget = couponDraft.couponType === "hq_free" ? 0 : couponDateRange.endDate >= todayKey() ? Math.max(0, issuedQuantity - alreadyRedeemedCount) * COUPON_ISSUE_UNIT_COST : 0;
-    const selectedTargets = targetRegion ? legacyCouponRegionsForTarget(targetRegion) : [];
+    const reservedBudget = couponDateRange.endDate >= todayKey() ? Math.max(0, issuedQuantity - alreadyRedeemedCount) * COUPON_ISSUE_UNIT_COST : 0;
+    const selectedTargets = couponDraft.targetRegions ?? [];
     const isPriceCoupon = couponDraft.couponType === "special" || couponDraft.couponType === "discount" || couponDraft.couponType === "hq_free" || (couponDraft.couponType === "meetup" && couponDraft.meetupBenefitMode === "discount");
     const savedDiscountMode: CouponMode = couponDraft.couponType === "special" ? "amount"
-      : couponDraft.couponType === "discount" ? couponDraft.discountMode : couponDraft.couponType === "hq_free" ? selectedFreeBenefitSend ? couponDraft.discountMode : "rate" : couponDraft.couponType === "meetup" ? couponDraft.meetupBenefitMode === "discount" ? "amount" : "service" : "service";
+      : couponDraft.couponType === "discount" ? couponDraft.discountMode : couponDraft.couponType === "hq_free" ? "rate" : couponDraft.couponType === "meetup" ? couponDraft.meetupBenefitMode === "discount" ? "amount" : "service" : "service";
     const savedDiscountValue = couponDraft.couponType === "special" ? couponDraft.specialDiscountAmount
-      : couponDraft.couponType === "discount" ? couponDraft.discountValue : couponDraft.couponType === "hq_free" ? selectedFreeBenefitSend ? couponDraft.discountMode === "service" ? 0 : couponDraft.discountValue : 100 : couponDraft.couponType === "meetup" && couponDraft.meetupBenefitMode === "discount" ? couponDraft.discountValue : 0;
+      : couponDraft.couponType === "discount" ? couponDraft.discountValue : couponDraft.couponType === "hq_free" ? 100 : couponDraft.couponType === "meetup" && couponDraft.meetupBenefitMode === "discount" ? couponDraft.discountValue : 0;
     const serviceGift = couponDraft.couponType === "trial" ? couponDraft.trialBenefit.trim()
       : couponDraft.couponType === "hq_free" ? couponDraft.hqProductName.trim() : couponDraft.couponType === "meetup" && couponDraft.meetupBenefitMode === "service" ? couponDraft.meetupServiceBenefit.trim() : couponDraft.serviceGift.trim();
-    const requiresAdminReview = savedCouponType === "hq_free" ? !monthlyFreeSend : (savedDiscountMode === "rate" && savedDiscountValue >= 100) || (savedDiscountMode === "amount" && couponDraft.originalPrice > 0 && savedDiscountValue >= couponDraft.originalPrice);
     const next: CouponRecord = {
-      ...couponDraft, targetMode: useStoreRadiusTarget ? "store_radius" : "region", targetScope: explicitTarget.targetScope, targetAreaLevel: explicitTarget.targetAreaLevel, targetDistrictCode: explicitTarget.targetDistrictCode, targetDongCodes: [...explicitTarget.targetDongCodes], radiusKm: useStoreRadiusTarget ? 5 : couponDraft.radiusKm, usageType: normalizeCouponUsageType(couponDraft.usageType), id, storeId: couponStore.id, startDate: couponDateRange.startDate, endDate: couponDateRange.endDate, media, targetRegions: selectedTargets, targetDong: useStoreRadiusTarget ? "매장 소재지 동 기준 5km" : couponTargetDongLabel(selectedTargets), discountMode: savedDiscountMode, discountValue: savedDiscountValue, originalPrice: isPriceCoupon ? couponDraft.originalPrice : 0, quantity: issuedQuantity, image: media.find((item) => item.kind === "image")?.dataUrl ?? "", createdAt: existing?.createdAt ?? new Date().toISOString(),
+      ...couponDraft, usageType: normalizeCouponUsageType(couponDraft.usageType), id, storeId: couponStore.id, startDate: couponDateRange.startDate, endDate: couponDateRange.endDate, media, targetRegions: selectedTargets, targetDong: couponTargetDongLabel(selectedTargets), discountMode: savedDiscountMode, discountValue: savedDiscountValue, originalPrice: isPriceCoupon ? couponDraft.originalPrice : 0, quantity: issuedQuantity, image: media.find((item) => item.kind === "image")?.dataUrl ?? "", createdAt: existing?.createdAt ?? new Date().toISOString(),
       reservedBudget,
-      freeDistributionMode: savedCouponType === "hq_free" ? couponDraft.freeDistributionMode ?? "hq" : undefined,
       distributionQuantity, distributionMultiplier, usedCount: alreadyRedeemedCount,
       remaining: existing ? Math.max(0, distributionQuantity - alreadyClaimed) : distributionQuantity,
-      status: existing?.status === "closed" ? "closed" : couponDraft.isAdultOnly ? "pending_approval" : requiresAdminReview ? "pending_review" : couponDraft.status,
-      adultApprovalStatus: couponDraft.isAdultOnly ? "pending_approval" : "not_required",
-      adultApprovalRejectionReason: null,
+      status: existing?.status === "closed" ? "closed" : couponDraft.status,
       title: couponDraft.title.trim(), description: couponDraft.description.trim(), pin: hiddenPin,
       serviceGift, specialDiscountAmount: couponDraft.specialDiscountAmount, specialCutoffTime: savedCouponType === "special" ? couponDraft.specialCutoffTime : undefined, trialBenefit: couponDraft.trialBenefit.trim(),
       trialRecruitmentCount: couponDraft.trialRecruitmentCount, trialReviewChannels: [...couponDraft.trialReviewChannels],
@@ -2749,121 +2505,59 @@ export default function Home() {
     };
       let persistedCoupon = next;
       if (previewBridgeEnabled && !editingCouponId) {
-        if (previewCouponSavingRef.current) return;
-        previewCouponSavingRef.current = true;
-        setPreviewCouponSaving(true);
         try {
-          if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-          const idempotencyKey = crypto.randomUUID();
           const centralCouponPayload = {
+            storePublicId: previewBridgeStorePublicId,
+            idempotencyKey: crypto.randomUUID(),
             title: next.title,
             description: next.description,
             storeName: couponStore.name,
             storeRegionLabel: consumerRegionLabel,
             couponType: next.couponType ?? "discount",
-            freeDistributionMode: next.couponType === "hq_free" ? next.freeDistributionMode ?? "hq" : undefined,
-            discountType: next.discountMode === "rate" ? "percent" : next.discountMode,
+            discountMode: next.discountMode,
             discountValue: next.discountValue,
             originalPrice: next.originalPrice,
             serviceGift: next.serviceGift,
-            startsAt: next.startDate,
-            endsAt: next.endDate,
+            startsOn: next.startDate,
+            endsOn: next.endDate,
             specialCutoffTime: next.specialCutoffTime,
             specialValidityDays: next.specialValidityDays,
-            issueQuantity: next.quantity,
+            quantity: next.quantity,
             distributionMultiplier: next.distributionMultiplier ?? 3,
-            targetMode: next.targetMode ?? "region",
-            targetRegionCodes: legacyTargetCodes,
-            targetScope: explicitTarget.targetScope,
-            targetAreaLevel: explicitTarget.targetAreaLevel,
-            targetDistrictCode: explicitTarget.targetDistrictCode,
-            targetDongCodes: [...explicitTarget.targetDongCodes],
-            gender: next.targetGender ?? "all",
-            ageBands: (next.targetAges ?? []).map(String),
-            minorRestricted: Boolean(next.minorRestricted),
-            isAdultOnly: next.isAdultOnly === true,
-            alwaysActive: Boolean(next.alwaysActive),
-            radiusKm: useStoreRadiusTarget ? 5 : next.radiusKm || 5,
+            targetRegions: (next.targetRegions ?? []).map((region) => region.code),
+            targetGender: next.targetGender ?? "all",
+            targetAges: (next.targetAges ?? []).map(String),
+            radiusKm: next.radiusKm || 5,
+            mediaAssetPublicIds: [],
             mediaItems: bridgeMediaItems,
-            facilityTags: next.facilityTags ?? [],
           };
-          let created = await requestPreviewCentralApi<CentralBusinessCouponView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/coupons`, {
-            method: "POST",
-            headers: { "Idempotency-Key": idempotencyKey },
-            body: JSON.stringify({ ...centralCouponPayload, idempotencyKey }),
-          });
-          if (!created.adminOnlyDistribution && created.adultApprovalStatus !== "pending_approval") {
-            const couponPath = `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/coupons/${encodeURIComponent(created.publicId)}`;
-            created = next.status === "closed"
-              ? await requestPreviewCentralApi<CentralBusinessCouponView>(previewCentralMockOrigin, `${couponPath}/close`, { method: "POST" })
-              : await requestPreviewCentralApi<CentralBusinessCouponView>(previewCentralMockOrigin, `${couponPath}/status`, { method: "PATCH", body: JSON.stringify({ status: next.status === "paused" ? "paused" : "active" }) });
-          }
-          persistedCoupon = {
-            ...next,
-            id: created.publicId,
-            centralPublicId: created.publicId,
-            startDate: created.startsOn.slice(0, 10),
-            endDate: created.endsOn.slice(0, 10),
-            status: toMerchantPreviewCouponStatus(created.status),
-            adminOnlyDistribution: created.adminOnlyDistribution,
-            isAdultOnly: created.isAdultOnly,
-            adultApprovalStatus: created.adultApprovalStatus,
-            adultApprovalRejectionReason: created.adultApprovalRejectionReason,
-            freeDistributionMode: created.freeDistributionMode ?? undefined,
-            alwaysActive: created.alwaysActive,
-            freeDistributionStatus: created.freeDistributionStatus,
-            notificationCount: created.notificationCount,
-          };
-          void queryClient.invalidateQueries({ queryKey: ["preview-central-business-coupons", previewBridgeStorePublicId] });
-          void queryClient.invalidateQueries({ queryKey: ["preview-central-free-coupon-quota", previewBridgeStorePublicId] });
+          const created = await couponCreateMutation.mutateAsync(centralCouponPayload);
+          const bridgeStatus = next.status === "paused" ? "paused" : next.status === "closed" ? "closed" : "active";
+          await couponStatusMutation.mutateAsync({ storePublicId: previewBridgeStorePublicId, couponPublicId: created.publicId, status: bridgeStatus });
+          persistedCoupon = { ...next, id: created.publicId, centralPublicId: created.publicId };
         } catch (error) {
           notify(`중앙 Mock 브리지에 쿠폰을 발행하지 못했어요. ${error instanceof Error ? error.message : "연결 오류"}`);
           return;
-        } finally {
-          previewCouponSavingRef.current = false;
-          setPreviewCouponSaving(false);
         }
       }
-      if (previewBridgeEnabled && editingCouponId && existing?.centralPublicId && existing.couponType === "meetup" && Boolean(existing.alwaysActive) !== Boolean(next.alwaysActive)) {
-        try {
-          if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-          const updated = await requestPreviewCentralApi<CentralBusinessCouponView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/coupons/${encodeURIComponent(existing.centralPublicId)}/always-advertising`, {
-            method: "PATCH",
-            body: JSON.stringify({ alwaysActive: Boolean(next.alwaysActive) }),
-          });
-          persistedCoupon = { ...next, alwaysActive: updated.alwaysActive };
-          void queryClient.invalidateQueries({ queryKey: ["preview-central-business-coupons", previewBridgeStorePublicId] });
-        } catch (error) {
-          notify(`상시 광고 설정을 중앙 Mock에 반영하지 못했어요. ${error instanceof Error ? error.message : "연결 오류"}`);
-          return;
-        }
-      }
-      if (!(previewBridgeEnabled && !editingCouponId)) await mockApi.mutate(editingCouponId ? "coupons.update" : "coupons.create", persistedCoupon);
+      await mockApi.mutate(editingCouponId ? "coupons.update" : "coupons.create", persistedCoupon);
       if (editingCouponId) setDb((prev) => ({ ...prev, coupons: prev.coupons.map((item) => item.id === editingCouponId ? persistedCoupon : item) }));
       else setDb((prev) => ({ ...prev, coupons: [persistedCoupon, ...prev.coupons] }));
     setCouponSection(savedCouponType === "trial" ? "trial" : "issued");
     setActiveTab("coupons");
-    const successMessage = wasEditing ? "쿠폰을 수정했어요." : persistedCoupon.adultApprovalStatus === "pending_approval" ? "19세 전용 쿠폰 심사 요청이 접수되었습니다. 관리자 승인 전까지 소비자에게 노출되지 않습니다." : persistedCoupon.status === "pending_review" ? "100% 무료 쿠폰 검토 요청이 관리자에게 접수되었습니다. 승인 전까지 소비자에게 노출되지 않습니다." : "쿠폰이 발행되었습니다.";
+    const successMessage = wasEditing ? "쿠폰을 수정했어요." : "쿠폰이 성공적으로 발행되었습니다.";
     closeCouponModal(); notify(previewBridgeEnabled && !wasEditing ? `${successMessage} 중앙 Mock 브리지에도 동기화했습니다.` : successMessage);
   };
   const toggleCoupon = async (coupon: CouponRecord) => {
-    if (coupon.adultApprovalStatus === "pending_approval" || coupon.adultApprovalStatus === "rejected" || (coupon.isAdultOnly && coupon.adultApprovalStatus !== "approved")) { notify("19세 전용 쿠폰은 관리자 승인 전까지 사업자 화면에서 발행 상태를 변경할 수 없습니다."); return; }
-    if (coupon.status === "pending_review") { notify("관리자 검토가 끝날 때까지 이 무료 쿠폰은 소비자에게 노출되지 않습니다."); return; }
-    if (coupon.status === "rejected") { notify("반려된 요청은 다시 활성화할 수 없습니다. 내용을 수정해 새 요청을 제출해 주세요."); return; }
-    if (coupon.adminOnlyDistribution) { notify("관리자 전용 쿠폰의 승인·알림 발송 상태는 사업자 화면에서 변경할 수 없습니다."); return; }
     if (coupon.status === "closed") { notify("선착순 마감된 쿠폰은 다시 켤 수 없어요."); return; }
     const status: CouponStatus = coupon.status === "active" ? "paused" : "active";
     if (status === "active" && coupon.couponType === "meetup" && !currentStoreSubscriptionActive) { setMeetupMembershipGateOpen(true); return; }
     if (status === "active" && (coupon.remaining <= 0 || (!isCouponAlwaysActive(coupon) && coupon.endDate < todayKey()))) { notify("품절·만료된 쿠폰은 다시 켤 수 없어요."); return; }
     if (previewBridgeEnabled && coupon.centralPublicId) {
-      try {
-        if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-        await requestPreviewCentralApi<CentralBusinessCouponView>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/coupons/${encodeURIComponent(coupon.centralPublicId)}/status`, { method: "PATCH", body: JSON.stringify({ status: status === "active" ? "active" : "paused" }) });
-        void queryClient.invalidateQueries({ queryKey: ["preview-central-business-coupons", previewBridgeStorePublicId] });
-      }
+      try { await couponStatusMutation.mutateAsync({ storePublicId: previewBridgeStorePublicId, couponPublicId: coupon.centralPublicId, status: status === "active" ? "active" : "paused" }); }
       catch (error) { notify(`중앙 Mock 브리지의 상태를 바꾸지 못했어요. ${error instanceof Error ? error.message : "연결 오류"}`); return; }
     }
-    if (!(previewBridgeEnabled && coupon.centralPublicId)) await mockApi.mutate("coupons.toggle", { id: coupon.id, status });
+    await mockApi.mutate("coupons.toggle", { id: coupon.id, status });
     setDb((prev) => ({ ...prev, coupons: prev.coupons.map((item) => item.id === coupon.id ? { ...item, status } : item) }));
     notify(status === "active" ? "쿠폰을 ON으로 켰어요." : "쿠폰을 잠시 중지했어요.");
   };
@@ -2879,6 +2573,46 @@ export default function Home() {
     setPendingArchiveDeleteId(null);
     setModal(null);
     notify("쿠폰 보관함에서 삭제했어요. 발행·체험단 목록은 유지됩니다.");
+  };
+  const completePin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedPinCoupon) { notify("사용할 쿠폰을 선택해 주세요."); return; }
+    if (!isCouponWithinPeriod(selectedPinCoupon)) { notify("쿠폰 사용 기간이 아니에요."); return; }
+    if (!/^\d{4}$/.test(pinEntry.trim())) { notify("매장 PIN은 숫자 4자리로 입력해 주세요."); return; }
+    if (!currentStoreCouponPin) { notify("먼저 설정에서 이 매장의 쿠폰 PIN을 설정해 주세요."); return; }
+    if (pinEntry.trim() !== currentStoreCouponPin) { notify("매장 PIN 번호가 일치하지 않아요."); return; }
+    if (!selectedPinClaim) { notify("쿠폰함에서 먼저 쿠폰을 받아 주세요."); return; }
+    if (selectedPinCoupon.status !== "active" || selectedPinClaim.status !== "available" || (selectedPinCoupon.usedCount ?? 0) >= selectedPinCoupon.quantity) { notify(COUPON_CLOSED_MESSAGE); return; }
+    if (db.redemptions.some((item) => item.claimId === selectedPinClaim.id)) { notify("이미 사용 완료 처리된 쿠폰이에요."); return; }
+    if (db.balance < COUPON_ISSUE_UNIT_COST) {
+      setCouponChargePrompt({ kind: "redemption", inputCount: 1, requiredAmount: COUPON_ISSUE_UNIT_COST, currentAmount: db.balance });
+      return;
+    }
+    const benefit = getDiscountPrice(selectedPinCoupon);
+    const redemption: RedemptionRecord = { id: makeId("use"), couponId: selectedPinCoupon.id, storeId: selectedPinCoupon.storeId, claimId: selectedPinClaim.id, customer: selectedPinClaim.customer, usedAt: new Date().toISOString(), benefit };
+    const transaction: FinanceTransaction = { id: `coupon-use-${selectedPinClaim.id}`, storeId: selectedPinCoupon.storeId, kind: "ad_spend", title: "[쿠폰 PIN 인증 완료]", amount: COUPON_ISSUE_UNIT_COST, balanceAfter: Math.max(0, db.balance - COUPON_ISSUE_UNIT_COST), createdAt: redemption.usedAt };
+    const idempotencyKey = `coupon-redemption:${selectedPinClaim.id}`;
+    await mockApi.mutate("coupon.redeem", { redemption, transaction, idempotencyKey });
+    setDb((prev) => {
+      const coupon = prev.coupons.find((item) => item.id === selectedPinCoupon.id);
+      const claim = prev.claims.find((item) => item.id === selectedPinClaim.id);
+      const usedCount = coupon ? Math.max(coupon.usedCount ?? 0, prev.redemptions.filter((item) => item.couponId === coupon.id).length) : 0;
+      if (!coupon || coupon.status !== "active" || usedCount >= coupon.quantity || claim?.status !== "available" || prev.redemptions.some((item) => item.claimId === selectedPinClaim.id) || prev.balance < COUPON_ISSUE_UNIT_COST) return prev;
+      const balanceAfter = Math.max(0, prev.balance - COUPON_ISSUE_UNIT_COST);
+      const nextUsedCount = usedCount + 1;
+      const reachedGoal = nextUsedCount >= coupon.quantity;
+      return {
+        ...prev,
+        balance: balanceAfter,
+        adSpend: prev.adSpend + COUPON_ISSUE_UNIT_COST,
+        financeTransactions: [{ ...transaction, balanceAfter }, ...prev.financeTransactions],
+        coupons: prev.coupons.map((item) => item.id === coupon.id ? { ...item, usedCount: nextUsedCount, status: reachedGoal ? "closed" : item.status, reservedBudget: Math.max(0, (item.reservedBudget ?? 0) - COUPON_ISSUE_UNIT_COST) } : item),
+        claims: prev.claims.map((item) => item.id === selectedPinClaim.id ? { ...item, status: "redeemed" } : reachedGoal && item.couponId === coupon.id && item.status === "available" ? { ...item, status: "closed" } : item),
+        redemptions: [redemption, ...prev.redemptions],
+      };
+    });
+    const nextUsedCount = Math.max(selectedPinCoupon.usedCount ?? 0, db.redemptions.filter((item) => item.couponId === selectedPinCoupon.id).length) + 1;
+    setPinEntry(""); setPinClaimId(""); if (nextUsedCount >= selectedPinCoupon.quantity) setPinCouponId(""); setModal(null); notify("인증 완료! (충전금 1,000원 차감)");
   };
   const openCouponPinSettings = () => {
     setCouponPinDraft("");
@@ -2949,15 +2683,6 @@ export default function Home() {
     trialApplicationReviewLocksRef.current.add(application.id);
     setReviewingTrialApplications((actions) => ({ ...actions, [application.id]: status }));
     try {
-      if (application.centralPublicId) {
-        if (status !== "selected" && status !== "rejected") throw new Error("지원자 상태를 확인할 수 없습니다.");
-        if (!previewCentralMockOrigin) throw new Error("중앙 Preview API가 연결되지 않았습니다.");
-        await requestPreviewTrialApi<CentralPreviewTrialApplication>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-applications/${encodeURIComponent(application.centralPublicId)}`, { method: "PATCH", body: JSON.stringify({ status }) });
-        await refreshPreviewTrialApplications();
-        if (status === "selected") setProcessedTrialApplicationsExpanded(true);
-        notify(status === "selected" ? "체험단 선정이 완료되었습니다. 소비자와 1:1 채팅방이 생성되었습니다." : "체험단 지원서를 반려 처리했습니다.");
-        return;
-      }
       await mockApi.mutate("trial-application.review", { applicationId: application.id, campaignId: application.campaignId, status });
       const campaignTitle = db.campaigns.find((item) => item.id === application.campaignId)?.title ?? "체험단";
       const consumerStatus: ConsumerTrialApplicationStatus = status === "rejected" ? "closed" : "selected";
@@ -3033,12 +2758,6 @@ export default function Home() {
   };
   const openTrialChat = (application: TrialApplicationRecord) => {
     if (application.status !== "selected") return;
-    if (application.centralPublicId) {
-      setActiveTrialChatApplicationId(application.id);
-      setTrialChatDraft("");
-      void refreshPreviewTrialChatMessages(application.centralPublicId).catch(() => notify("중앙 채팅 기록을 불러오지 못했습니다. 다시 시도해 주세요."));
-      return;
-    }
     if (!application.chatMessages?.length) {
       const nickname = application.profileNickname || application.nickname;
       const visitDate = new Date(`${application.preferredDate}T00:00:00`);
@@ -3064,15 +2783,6 @@ export default function Home() {
     const text = trialChatDraft.trim();
     const applicationId = activeTrialChatApplication?.id;
     if (!text || !applicationId) return;
-    if (applicationId.startsWith("central:")) {
-      const centralApplicationId = applicationId.slice("central:".length);
-      if (!previewCentralMockOrigin) { notify("중앙 Preview API가 연결되지 않았습니다."); return; }
-      void requestPreviewTrialApi<CentralPreviewTrialChatMessage>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-applications/${encodeURIComponent(centralApplicationId)}/messages`, { method: "POST", body: JSON.stringify({ text }) })
-        .then(() => refreshPreviewTrialChatMessages(centralApplicationId))
-        .catch(() => notify("메시지를 전송하지 못했습니다. 다시 시도해 주세요."));
-      setTrialChatDraft("");
-      return;
-    }
     const message: TrialChatMessageRecord = { id: makeId("trial-message"), sender: "business", text, sentAt: new Date().toISOString() };
     setDb((prev) => ({ ...prev, trialApplications: prev.trialApplications.map((application) => application.id === applicationId ? { ...application, chatMessages: [...(application.chatMessages ?? []), message] } : application) }));
     setTrialChatDraft("");
@@ -3129,6 +2839,31 @@ export default function Home() {
     const member: MemberRecord = { id: makeId("member"), name: memberName.trim(), role: "매장 스태프", scope: activeStore?.name ?? "선택 매장", active: true };
     await mockApi.mutate("store-members.create", member);
     setDb((prev) => ({ ...prev, members: [...prev.members, member] })); setMemberName(""); notify("매장 권한을 추가했어요.");
+  };
+  const addWalletQuickAmount = (amount: number) => {
+    const nextAmount = Math.min(parseCurrencyInput(walletCustomAmount) + amount, 999_999_999);
+    setWalletCustomAmount(String(nextAmount));
+    walletCustomAmountInputRef.current?.focus();
+  };
+  const simulateTopUp = async (amount: number) => {
+    if (!Number.isSafeInteger(amount) || amount < MIN_WALLET_TOPUP_AMOUNT) {
+      notify("최소 50,000원 이상부터 충전하실 수 있습니다.");
+      walletCustomAmountInputRef.current?.focus();
+      return;
+    }
+    if (walletChargeProcessing) return;
+    setWalletChargeProcessing(true);
+    const transactionId = makeId("finance-topup");
+    const storeId = activeStore?.id ?? db.selectedStoreId;
+    const transaction: FinanceTransaction = { id: transactionId, storeId, kind: "topup", title: "광고 충전금 충전", amount, createdAt: new Date().toISOString() };
+    try {
+      await mockApi.mutate("finance.topup.mock", { amount, storeId, idempotencyKey: transactionId, paymentMethod: `${paymentSettings.issuer} ${paymentSettings.lastFour}` });
+      setDb((prev) => ({ ...prev, balance: prev.balance + amount, financeTransactions: [transaction, ...prev.financeTransactions] }));
+      setWalletCustomAmount("");
+      notify(`${formatMoney(amount)}원 데모 충전이 반영됐어요. 실제 카드 청구는 없습니다.`);
+    } finally {
+      setWalletChargeProcessing(false);
+    }
   };
   const isPartnershipInfoPage = activeTab === "account" && accountSubpage === "partnership";
   const isAccountDetailPage = activeTab === "account" && accountSubpage !== "main";
@@ -3189,15 +2924,15 @@ export default function Home() {
         {pageHead("단골 · 매장")}
         {activeStore ? <>
           <section className="card section-card" style={{ marginTop: 0 }}>
-            <div className="section-title"><div><h3>사업장 정보 &amp; 사업자 인증</h3></div><span className={`status-pill ${db.profile.verificationStatus === "인증 완료" ? "approved" : "pending"}`}>{db.profile.verificationStatus}</span></div>
+            <div className="section-title"><div><h3>매장 기본 정보 &amp; 사업자 인증</h3></div><span className={`status-pill ${db.profile.verificationStatus === "인증 완료" ? "approved" : "pending"}`}>{db.profile.verificationStatus}</span></div>
             <form onSubmit={saveBusinessProfile}>
               <div className="profile-taxonomy">
                 <div className="profile-taxonomy-group">
                   <div className="profile-taxonomy-label">대분류 카테고리</div>
                   <div className="profile-pill-row" role="group" aria-label="대분류 카테고리 선택">
-                    {(storeProfileDraft.businessSector === OTHER_STORE_CATEGORY ? [OTHER_STORE_CATEGORY, ...STORE_BUSINESS_SECTORS] : STORE_BUSINESS_SECTORS).map((sector) => {
+                    {STORE_BUSINESS_SECTORS.map((sector) => {
                       const selected = storeProfileDraft.businessSector === sector;
-                      return <button key={sector} type="button" disabled={sector === OTHER_STORE_CATEGORY} className={`profile-taxonomy-pill main${selected ? " selected" : ""}`} style={{ fontSize: 15, fontWeight: 800 }} aria-pressed={selected} onClick={() => setStoreProfileDraft((prev) => ({ ...prev, businessSector: sector, businessMajorType: sector, businessType: sector === "카페·디저트" ? "디저트" : BUSINESS_SECTOR_DETAILS[sector][0], category: sector, isAdultOnly: sector === "주류/유흥" ? true : sector === "숙박" && prev.businessSector === "숙박" ? prev.isAdultOnly === true : false }))}>{sector}</button>;
+                      return <button key={sector} type="button" className={`profile-taxonomy-pill main${selected ? " selected" : ""}`} aria-pressed={selected} onClick={() => setStoreProfileDraft((prev) => ({ ...prev, businessSector: sector, businessMajorType: sector, businessType: sector === "카페" ? "디저트" : BUSINESS_SECTOR_DETAILS[sector][0], category: sector }))}>{sector}</button>;
                     })}
                   </div>
                 </div>
@@ -3206,12 +2941,11 @@ export default function Home() {
                   <div className="profile-pill-row" role="group" aria-label={`${storeProfileDraft.businessSector} 세부 업종 선택`}>
                     {currentBusinessIndustryOptions.map((item) => {
                       const selected = storeProfileDraft.businessType === item;
-                      return <button key={item} type="button" className={`profile-taxonomy-pill sub${selected ? " selected" : ""}`} style={{ fontSize: 15, fontWeight: 800 }} aria-pressed={selected} onClick={() => setStoreProfileDraft((prev) => ({ ...prev, businessMajorType: prev.businessSector, businessType: item, category: prev.businessSector }))}>{item}</button>;
+                      return <button key={item} type="button" className={`profile-taxonomy-pill sub${selected ? " selected" : ""}`} aria-pressed={selected} onClick={() => setStoreProfileDraft((prev) => ({ ...prev, businessMajorType: prev.businessSector, businessType: item, category: prev.businessSector }))}>{item}</button>;
                     })}
                   </div>
                 </div>
               </div>
-              {storeProfileDraft.businessSector === "주류/유흥" ? <p style={{ margin: "10px 0 0", fontSize: 15, fontWeight: 700, lineHeight: 1.5 }}>주류/유흥 업종은 성인 전용으로 자동 지정되며 해제할 수 없습니다.</p> : storeProfileDraft.businessSector === "숙박" ? <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 10, fontSize: 15, fontWeight: 700, lineHeight: 1.5 }}><input type="checkbox" checked={storeProfileDraft.isAdultOnly === true} onChange={(event) => setStoreProfileDraft((prev) => ({ ...prev, isAdultOnly: event.target.checked }))} /><span>성인 전용 숙박업소로 설정<small style={{ display: "block", marginTop: 5, fontSize: 15, fontWeight: 600 }}>선택한 경우 성인 인증 회원에게만 노출됩니다.</small></span></label> : null}
               <div className="form-grid" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "10px 9px", marginTop: 11 }}>
                 <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="profile-store-name">매장명</label><input id="profile-store-name" className="input" required placeholder="매장명을 입력해 주세요" value={storeProfileDraft.name} onChange={(event) => setStoreProfileDraft((prev) => ({ ...prev, name: event.target.value }))} /></div>
                 <div className="field"><label htmlFor="profile-store-phone">매장 전화번호</label><input id="profile-store-phone" className="input" type="tel" inputMode="tel" placeholder="02-0000-0000" value={storeProfileDraft.phone} onChange={(event) => setStoreProfileDraft((prev) => ({ ...prev, phone: formatPhoneInput(event.target.value) }))} /></div>
@@ -3257,7 +2991,7 @@ export default function Home() {
 
   const couponTypeDisplayName = (type?: CouponType, mode?: CouponMode) => type === "special" ? "당일 특가"
     : type === "discount" || !type ? mode === "service" ? "일반 쿠폰" : "일반 할인 쿠폰"
-      : type === "trial" ? "체험단 쿠폰" : type === "meetup" ? "상시 광고" : "무료 발송";
+      : type === "trial" ? "체험단 쿠폰" : type === "meetup" ? "모임 상시 광고" : "무료 발송";
   const openCouponPhotoGallery = async (coupon: CouponRecord) => {
     const items: CouponGalleryItem[] = [];
     for (const media of coupon.media ?? []) {
@@ -3291,7 +3025,7 @@ export default function Home() {
     const hasMedia = photoCount > 0 || videoCount > 0;
     return <div className="coupon-card-visual">
       {hasMedia ? <button type="button" className="coupon-card-photo-trigger" aria-label={`${coupon.title} 사진·동영상 보기, 사진 ${photoCount}장, 동영상 ${videoCount}개`} onClick={() => void openCouponPhotoGallery(coupon)}>{cover ? <img src={cover} alt={`${coupon.title} 대표 미디어`} /> : <span className="coupon-card-video-placeholder"><Video size={30} /></span>}</button>
-        : <><img src="/expiry-fairy-silhouette.png" alt={`${coupon.title} 대표 이미지`} style={{ objectFit: "contain" }} onError={event => { event.currentTarget.hidden = true; const fallback = event.currentTarget.nextElementSibling; if (fallback instanceof HTMLElement) fallback.hidden = false; }} /><span className="coupon-card-fallback-icon" hidden aria-hidden="true">{coupon.couponType === "trial" || coupon.couponType === "hq_free" ? <Gift size={34} /> : <TicketPercent size={34} />}</span></>}
+        : coupon.couponType === "trial" || coupon.couponType === "hq_free" ? <Gift size={34} /> : <TicketPercent size={34} />}
     </div>;
   };
   const renderCouponPhotoGallery = () => {
@@ -3323,26 +3057,6 @@ export default function Home() {
       </div>
 
       {couponSection === "issued" ? <>
-        {previewBridgeEnabled ? <section className="card section-card" aria-label="관리자 검토 쿠폰 요청">
-          <div className="section-title"><div><h3>100% 무료 쿠폰 관리자 검토</h3><p>승인과 알림 발송 전에는 소비자 공개 목록에 나타나지 않습니다.</p></div><span className="chip orange">{previewBridgeAdminCoupons.length}건</span></div>
-          {previewBridgeCouponsQuery.isLoading ? <div className="permission-note">관리자 검토 상태를 불러오는 중입니다.</div>
-            : previewBridgeCouponsQuery.isError ? <div className="permission-note" role="status">중앙 관리자 검토 상태를 불러오지 못했습니다.</div>
-              : previewBridgeAdminCoupons.length ? <div className="coupon-grid">{previewBridgeAdminCoupons.map(coupon => {
-                const targetRegions = coupon.targetRegionCodes.includes(NATIONWIDE_REGION_TARGET_CODE)
-                  ? "전국"
-                  : coupon.targetRegionCodes.map(code => findAdminRegionByCode(code)?.dong ?? code).join(" · ") || "지역 미지정";
-                const benefit = coupon.discountMode === "rate" ? `${coupon.discountValue}% 무료 혜택`
-                  : coupon.discountMode === "amount" ? `${formatMoney(coupon.discountValue)}원 할인` : coupon.serviceGift || "무료 제공";
-                return <article className="card coupon-card" key={coupon.publicId}>
-                  <div className="coupon-card-visual"><TicketPercent size={34} /></div>
-                  <div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)}</span><span className="chip">{targetRegions}</span></div>
-                    <h3>{coupon.title}</h3><div className="coupon-benefit">{benefit}</div>
-                    <div className="coupon-meta-line" style={{ marginTop: 3 }}>{targetRegions} · 종료 {formatDate(coupon.endsOn.slice(0, 10))}</div>
-                    <div className="coupon-footer" style={{ justifyContent: "space-between" }}><span className={`status-pill ${coupon.status}`}>{getPreviewCouponStatusLabel(coupon)}</span><span className="coupon-meta-line">요청 {coupon.createdAt.slice(0, 10)}</span></div>
-                  </div>
-                </article>;
-              })}</div> : <div className="permission-note">접수된 무료 쿠폰 검토 요청이 없습니다.</div>}
-        </section> : null}
         {previewBridgeEnabled ? <section className="card section-card" aria-label="중앙 브리지 지역 테스트 쿠폰">
           <div className="section-title"><div><h3>중앙 발행 테스트 쿠폰</h3><p>15개 동 대상 · 기존 쿠폰 읽기 전용</p></div><span className="chip orange">{previewBridgeTestCoupons.length}건</span></div>
           {previewBridgeCouponsQuery.isLoading ? <div className="permission-note">중앙 발행 쿠폰을 불러오는 중입니다.</div>
@@ -3352,22 +3066,20 @@ export default function Home() {
                 const imageUrl = previewInfo?.imageUrl;
                 const targetDongLabels = coupon.targetRegions.map((code) => findAdminRegionByCode(code)?.dong ?? code).join(" · ") || "지역 미지정";
                 const benefitLabel = coupon.discountMode === "rate" ? `${coupon.discountValue}% 할인` : coupon.discountMode === "amount" ? `${formatMoney(coupon.discountValue)}원 할인` : coupon.serviceGift || "서비스 혜택";
-                const endDate = String(coupon.endsOn).slice(0, 10);
+                const endDate = coupon.endsOn instanceof Date ? coupon.endsOn.toISOString().slice(0, 10) : String(coupon.endsOn).slice(0, 10);
                 const deadlineLabel = coupon.couponType === "special" ? `마감 ${previewInfo?.specialCutoffTime ?? "정보 없음"}` : `종료 ${formatDate(endDate)}`;
-                const statusLabel = coupon.adminOnlyDistribution
-                  ? coupon.freeDistributionStatus === "pending_review" ? "관리자 검토 중" : coupon.freeDistributionStatus === "approved" ? "관리자 승인 · 알림 발송 대기" : coupon.freeDistributionStatus === "rejected" ? "요청 반려" : coupon.freeDistributionStatus === "sent" ? `알림 발송 완료 · ${coupon.notificationCount}명` : "관리자 처리 대기"
-                  : coupon.status === "pending_review" ? "관리자 검토 중" : coupon.status === "rejected" ? "요청 반려" : coupon.status === "active" ? "발행 중" : coupon.status === "paused" ? "일시 중지" : coupon.status === "closed" ? "발행 종료" : "종료";
+                const statusLabel = coupon.status === "active" ? "발행 중" : coupon.status === "paused" ? "일시 중지" : coupon.status === "closed" ? "발행 종료" : "종료";
                 return <article className="card coupon-card" key={coupon.publicId}>
                   <div className="coupon-card-visual">{imageUrl ? <img src={imageUrl} alt={`${coupon.title} 대표 사진`} /> : <TicketPercent size={34} />}</div>
                   <div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)}</span><span className="chip">{targetDongLabels}</span></div><h3>{coupon.title}</h3><div className="coupon-benefit">{benefitLabel}</div>
                     <div className="coupon-meta-line" style={{ marginTop: 3 }}>{targetDongLabels} · {deadlineLabel}</div>
                     <div className="coupon-meta-line">실사용 {coupon.issuedCount ?? 0} / 발행 {coupon.quantity}장 · 배포 {coupon.remaining}장</div>
-                    <div className="coupon-footer" style={{ justifyContent: "space-between" }}><span className={`status-pill ${coupon.status}`}>{statusLabel}</span><span className="coupon-meta-line">{coupon.adminOnlyDistribution ? "관리자 처리 상태 · 30초 간격 동기화" : "중앙 브리지 · 읽기 전용"}</span></div>
+                    <div className="coupon-footer" style={{ justifyContent: "space-between" }}><span className={`status-pill ${coupon.status}`}>{statusLabel}</span><span className="coupon-meta-line">중앙 브리지 · 읽기 전용</span></div>
                   </div>
                 </article>;
               })}</div> : <div className="permission-note">중앙에 표시할 지역 테스트 쿠폰이 없습니다.</div>}
         </section> : null}
-        {issuedCoupons.length ? <div className="coupon-grid">{issuedCoupons.map((coupon) => {
+        {activeCoupons.length ? <div className="coupon-grid">{activeCoupons.map((coupon) => {
           const alwaysActive = isCouponAlwaysActive(coupon);
           const meetupVisibilityLabel = coupon.couponType !== "meetup" ? "" : !coupon.alwaysActive ? "상시 노출 꺼짐" : !currentStoreSubscriptionActive ? "정회원 구독 필요" : coupon.status === "closed" ? "수량 마감" : coupon.status === "active" ? "상시 노출 중" : "상시 노출 일시 중지";
           const isExpired = !alwaysActive && coupon.endDate < todayKey();
@@ -3384,27 +3096,13 @@ export default function Home() {
           const normalizedTitle = normalizeCardCopy(coupon.title);
           const normalizedBenefit = normalizeCardCopy(benefitLabel);
           const showBenefit = normalizedBenefit !== normalizedTitle;
-          const hasMonetaryPrice = coupon.discountMode !== "service" && coupon.originalPrice > 0;
-          const discountedPrice = getDiscountPrice(coupon);
-          const discountRate = coupon.discountMode === "rate" ? coupon.discountValue : coupon.discountMode === "amount" && coupon.originalPrice > 0 ? Math.round(coupon.discountValue / coupon.originalPrice * 100) : null;
-          const storeName = db.stores.find((store) => store.id === coupon.storeId)?.name ?? "매장";
-          const ddayLabel = couponDdayLabelKst(coupon.endDate, alwaysActive);
-          const adultApprovalPending = coupon.adultApprovalStatus === "pending_approval" || status === "pending_approval";
-          const adultApprovalRejected = coupon.adultApprovalStatus === "rejected";
-          const issuedStatusLabel = adultApprovalPending ? "19세 전용 관리자 승인 대기" : adultApprovalRejected ? "19세 전용 반려" : status === "pending_review" ? "관리자 검토 중" : status === "rejected" ? "요청 반려" : status === "active" ? "노출 중" : status === "paused" ? "일시 중지" : status === "pending" ? "발행 예정" : status === "closed" ? "선착순 마감" : "기간 종료";
-          return <article className="card coupon-card merchant-issued-coupon-card" key={coupon.id}>
+          return <article className="card coupon-card" key={coupon.id}>
             {renderCouponVisual(coupon)}
-            <div className="coupon-card-copy">
-              <div className="merchant-issued-coupon-headline"><span className="merchant-issued-coupon-store" title={storeName}>{storeName}</span>{ddayLabel ? <span className="merchant-issued-coupon-dday">{ddayLabel}</span> : null}</div>
-              <h3>{coupon.title}</h3>
-              {hasMonetaryPrice ? <div className="merchant-issued-coupon-price"><del>{formatMoney(coupon.originalPrice)}원</del><strong>{discountedPrice === 0 ? "무료" : `${formatMoney(discountedPrice)}원`}</strong>{discountRate !== null ? <span>{discountRate}%</span> : null}</div> : showBenefit ? <div className="merchant-issued-coupon-benefit">{benefitLabel}</div> : null}
+            <div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)}</span><span className="chip">{coupon.radiusKm}km</span></div><h3>{coupon.title}</h3>{showBenefit ? <div className="coupon-benefit">{benefitLabel}</div> : null}
               {renderCouponStoreMeta(coupon)}
-              <div className="merchant-issued-coupon-meta">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)} · {coupon.radiusKm}km · {coupon.targetDong || "대상 지역"} · {coupon.couponType === "meetup" ? meetupVisibilityLabel : alwaysActive ? "상시 활성화 · 마감일 없음" : specialDeadlineLabel || `${formatDate(coupon.startDate)}–${formatDate(coupon.endDate)}`} · {progressLabel}</div>
-              {adultApprovalPending ? <div className="permission-note" role="status" style={{ marginTop: 8, fontWeight: 700 }}>성인 전용 쿠폰 심사 대기 중입니다. 관리자 승인 전까지 소비자에게 노출되지 않습니다.</div> : null}
-              {adultApprovalRejected ? <div className="permission-note" role="alert" style={{ marginTop: 8, borderColor: "#f2b8b5", color: "#8f1d18", fontWeight: 700 }}>반려 사유: {coupon.adultApprovalRejectionReason?.trim() || "관리자가 사유를 확인 중입니다."}</div> : null}
-              {coupon.adultApprovalStatus === "approved" ? <div className="permission-note" role="status" style={{ marginTop: 8, fontWeight: 700 }}>승인 완료 · 만 19세 이상 성인 인증 회원에게만 노출됩니다.</div> : null}
-              {status === "closed" ? <div className="consumer-closed-banner" role="status" aria-label="소비자 쿠폰 상세 선착순 마감 안내" style={{ marginTop: 7, padding: "8px 10px", border: "1px solid #f2c9bd", borderRadius: 9, background: "#fff3ef", color: "#a53a20", fontSize: 13, fontWeight: 800, lineHeight: 1.4 }}>{COUPON_CLOSED_MESSAGE}</div> : null}
-              <div className="merchant-issued-coupon-footer"><span className={`merchant-issued-coupon-status ${adultApprovalPending ? "pending_review" : status}`}>{issuedStatusLabel}</span><div className="coupon-actions"><button className="btn small merchant-issued-coupon-edit" onClick={() => openCouponModal(coupon)}>수정</button><button type="button" aria-label={adultApprovalPending ? "19세 전용 관리자 승인 대기" : coupon.status === "pending_review" ? "관리자 검토 중" : coupon.status === "rejected" ? "요청 반려" : coupon.status === "closed" ? "선착순 마감됨" : coupon.status === "active" ? "쿠폰 OFF" : "쿠폰 ON"} aria-pressed={coupon.status === "active" && !isExpired && coupon.remaining > 0} className={`toggle ${coupon.status === "active" && !isExpired && coupon.remaining > 0 ? "on" : ""}`} disabled={adultApprovalPending || adultApprovalRejected || coupon.status === "closed" || coupon.status === "pending_review" || coupon.status === "rejected" || isExpired || coupon.remaining <= 0} onClick={() => toggleCoupon(coupon)}><span /></button></div></div>
+              <div className="coupon-meta-line" style={{ marginTop: 3 }}>{coupon.couponType === "meetup" ? meetupVisibilityLabel : alwaysActive ? "상시 활성화 · 마감일 없음" : specialDeadlineLabel || `${formatDate(coupon.startDate)}–${formatDate(coupon.endDate)}`} · {progressLabel}</div>
+              {status === "closed" ? <div className="consumer-closed-banner" role="status" aria-label="소비자 쿠폰 상세 선착순 마감 안내" style={{ marginTop: 9, padding: "10px 11px", border: "1px solid #f2c9bd", borderRadius: 11, background: "#fff3ef", color: "#a53a20", fontSize: 14, fontWeight: 850, lineHeight: 1.45 }}>{COUPON_CLOSED_MESSAGE}</div> : null}
+              <div className="coupon-footer" style={{ justifyContent: "flex-end" }}><div className="coupon-actions" style={{ flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto" }}><button className="btn small" onClick={() => openCouponModal(coupon)}>수정</button><button type="button" aria-label={coupon.status === "closed" ? "선착순 마감됨" : coupon.status === "active" ? "쿠폰 OFF" : "쿠폰 ON"} aria-pressed={coupon.status === "active" && !isExpired && coupon.remaining > 0} className={`toggle ${coupon.status === "active" && !isExpired && coupon.remaining > 0 ? "on" : ""}`} disabled={coupon.status === "closed" || isExpired || coupon.remaining <= 0} onClick={() => toggleCoupon(coupon)}><span /></button></div></div>
             </div>
           </article>;
         })}</div> : <div className="card empty-state"><div className="empty-icon"><Ticket size={22} /></div><strong>이 매장의 쿠폰이 없어요</strong><p>첫 쿠폰을 만들어 동네 손님에게 알려 보세요.</p><button className="btn primary" style={{ marginTop: 14 }} onClick={() => openCouponModal()}><Plus size={16} /> 쿠폰 만들기</button></div>}
@@ -3418,7 +3116,7 @@ export default function Home() {
           const distributionCount = couponDistributionQuantity(coupon);
           const progressLabel = status === "closed" ? `실사용 ${coupon.usedCount ?? 0} / ${coupon.trialRecruitmentCount ?? coupon.quantity}장 완료 (선착순 마감)` : `소비자 배포 ${distributionCount}건 · 모집 목표 ${coupon.trialRecruitmentCount ?? coupon.quantity}명 · 잔여 배포 ${coupon.remaining}건`;
           const reviewChannels = (coupon.trialReviewChannels ?? []).map((channel) => channel === "custom" && coupon.trialCustomReviewChannel?.trim() ? coupon.trialCustomReviewChannel.trim() : COUPON_REVIEW_CHANNEL_OPTIONS.find((option) => option.value === channel)?.label ?? channel).join(" · ");
-          return <article className="card coupon-card" key={coupon.id}>{renderCouponVisual(coupon)}<div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)}</span><span className="chip">{coupon.radiusKm}km</span></div><h3>{coupon.title}</h3><div className="coupon-benefit">{coupon.trialBenefit || "제공 혜택"}</div>{renderCouponStoreMeta(coupon)}<div className="coupon-desc">{coupon.description || "체험단 설명이 아직 없어요."}</div><div className="coupon-condition">모집 {coupon.trialRecruitmentCount ?? coupon.quantity}명 · {reviewChannels || "리뷰 채널 미선택"}</div><div className="coupon-meta-line" style={{ marginTop: 7 }}>{formatDate(coupon.startDate)}–{formatDate(coupon.endDate)} · {progressLabel}</div>{status === "closed" ? <div className="consumer-closed-banner" role="status" style={{ marginTop: 9, padding: "10px 11px", border: "1px solid #f2c9bd", borderRadius: 11, background: "#fff3ef", color: "#a53a20", fontSize: 14, fontWeight: 850 }}>{COUPON_CLOSED_MESSAGE}</div> : null}<div className="coupon-footer"><div className="coupon-actions" style={{ flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto" }}><button className="btn small" onClick={() => openCouponModal(coupon)}>수정</button><button type="button" aria-label={coupon.status === "pending_review" ? "관리자 검토 중" : coupon.status === "rejected" ? "요청 반려" : coupon.status === "closed" ? "선착순 마감됨" : coupon.status === "active" ? "쿠폰 OFF" : "쿠폰 ON"} aria-pressed={coupon.status === "active" && !isExpired && coupon.remaining > 0} className={`toggle ${coupon.status === "active" && !isExpired && coupon.remaining > 0 ? "on" : ""}`} disabled={coupon.status === "closed" || coupon.status === "pending_review" || coupon.status === "rejected" || isExpired || coupon.remaining <= 0} onClick={() => toggleCoupon(coupon)}><span /></button></div></div></div></article>;
+          return <article className="card coupon-card" key={coupon.id}>{renderCouponVisual(coupon)}<div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)}</span><span className="chip">{coupon.radiusKm}km</span></div><h3>{coupon.title}</h3><div className="coupon-benefit">{coupon.trialBenefit || "제공 혜택"}</div>{renderCouponStoreMeta(coupon)}<div className="coupon-desc">{coupon.description || "체험단 설명이 아직 없어요."}</div><div className="coupon-condition">모집 {coupon.trialRecruitmentCount ?? coupon.quantity}명 · {reviewChannels || "리뷰 채널 미선택"}</div><div className="coupon-meta-line" style={{ marginTop: 7 }}>{formatDate(coupon.startDate)}–{formatDate(coupon.endDate)} · {progressLabel}</div>{status === "closed" ? <div className="consumer-closed-banner" role="status" style={{ marginTop: 9, padding: "10px 11px", border: "1px solid #f2c9bd", borderRadius: 11, background: "#fff3ef", color: "#a53a20", fontSize: 14, fontWeight: 850 }}>{COUPON_CLOSED_MESSAGE}</div> : null}<div className="coupon-footer"><div className="coupon-actions" style={{ flexWrap: "wrap", justifyContent: "flex-end", marginLeft: "auto" }}><button className="btn small" onClick={() => openCouponModal(coupon)}>수정</button><button type="button" aria-label={coupon.status === "closed" ? "선착순 마감됨" : coupon.status === "active" ? "쿠폰 OFF" : "쿠폰 ON"} aria-pressed={coupon.status === "active" && !isExpired && coupon.remaining > 0} className={`toggle ${coupon.status === "active" && !isExpired && coupon.remaining > 0 ? "on" : ""}`} disabled={coupon.status === "closed" || isExpired || coupon.remaining <= 0} onClick={() => toggleCoupon(coupon)}><span /></button></div></div></div></article>;
         })}</div> : <div className="empty-state"><div className="empty-icon"><Gift size={21} /></div><strong>체험단 쿠폰이 아직 없어요</strong><p>체험단 쿠폰을 만들면 이 목록과 쿠폰 보관함에 함께 저장돼요.</p><button className="btn primary" style={{ marginTop: 14 }} onClick={() => openCouponModal(undefined, "edit", "trial")}><Plus size={16} /> 체험단 쿠폰 만들기</button></div>}
       </section> : null}
 
@@ -3431,6 +3129,24 @@ export default function Home() {
           return <article className="card coupon-card" key={coupon.id}>{renderCouponVisual(coupon)}<div className="coupon-card-copy"><div className="chip-row" style={{ marginBottom: 5 }}><span className="chip orange">{typeLabel}</span><span className="chip">{coupon.radiusKm}km</span></div><h3>{coupon.title}</h3><div className="coupon-benefit">{benefit}</div>{renderCouponStoreMeta(coupon)}<div className="coupon-desc">{coupon.description || "쿠폰 설명이 없어요."}</div><div className="coupon-condition">{details}</div><div className="coupon-footer"><div className="coupon-meta-line">저장 {new Date(coupon.createdAt).toLocaleDateString("ko-KR")}<br />{alwaysActive ? "상시 활성화 · 마감일 없음" : `${formatDate(coupon.startDate)}–${formatDate(coupon.endDate)}`}</div><div className="coupon-actions" style={{ flexWrap: "wrap", justifyContent: "flex-end", gap: 6 }}><button className="btn small" onClick={() => openCouponModal(coupon, "copy")}>복사해 재사용</button><button className="btn small" onClick={() => requestArchiveDelete(coupon)}>삭제</button></div></div></div></article>;
         })}</div> : <div className="empty-state"><div className="empty-icon"><TicketCheck size={21} /></div><strong>보관함이 비어 있어요</strong><p>발행 쿠폰을 완료하면 자동으로 여기에 보관돼요.</p><button className="btn soft" style={{ marginTop: 14 }} onClick={() => setCouponSection("issued")}>발행 쿠폰 보기</button></div>}
       </section> : null}
+    </>
+  );
+
+  const renderPin = () => (
+    <>
+      <div className="card pin-panel"><div className="pin-icon"><ShieldCheck size={28} /></div><h3>쿠폰 사용 처리</h3><p>고객이 가져온 쿠폰을 선택한 뒤, 설정에서 정한 이 매장의 공용 PIN을 입력해 주세요. 번호를 변경하면 이 매장의 모든 쿠폰 확인에 바로 적용돼요.</p>
+        <form onSubmit={completePin}>
+          <div className="field"><label htmlFor="pin-coupon">사용할 쿠폰</label><select id="pin-coupon" className="select" value={selectedPinCoupon?.id ?? ""} onChange={(event) => { setPinCouponId(event.target.value); setPinClaimId(""); }}><option value="">사용 가능한 쿠폰 없음</option>{pinVerifiableCoupons.map((coupon) => <option value={coupon.id} key={coupon.id}>{coupon.title} · 실사용 {coupon.usedCount ?? 0}/{coupon.quantity}</option>)}</select><small>실사용 목표에 도달했거나 선착순 마감된 쿠폰은 선택할 수 없어요.</small></div>
+          <div className="field"><label htmlFor="pin-claim">사용할 손님 쿠폰</label><select id="pin-claim" className="select" value={selectedPinClaim?.id ?? ""} onChange={(event) => setPinClaimId(event.target.value)}><option value="">사용 가능한 쿠폰 없음</option>{eligiblePinClaims.map((claim) => <option key={claim.id} value={claim.id}>{claim.customer} · 받은 쿠폰</option>)}</select><small>선착순 마감 시 남은 보관함 쿠폰은 사용 불가 상태로 바뀝니다.</small></div>
+          <div className="field"><label htmlFor="pin-entry">매장 공용 PIN</label><input id="pin-entry" className="input pin-input" inputMode="numeric" autoComplete="one-time-code" maxLength={4} placeholder="매장 PIN 4자리" value={pinEntry} onChange={(event) => setPinEntry(event.target.value.replace(/\D/g, "").slice(0, 4))} /><small>{currentStoreCouponPin ? "현재 매장 설정 PIN으로 모든 쿠폰을 확인합니다." : "PIN을 먼저 설정 화면에서 등록해 주세요."}</small></div>
+
+          <button className="btn primary full" type="submit" disabled={!selectedPinClaim}><CheckCircle2 size={17} /> PIN 확인하고 사용 완료</button>
+        </form>
+      </div>
+      <section className="card section-card" style={{ maxWidth: 580, margin: "14px auto 0" }}><div className="section-title"><div><h3>최근 사용 처리</h3><p>현재 매장의 마지막 내역</p></div><button className="text-link" onClick={() => { setModal(null); setCouponSection("storage"); setActiveTab("coupons"); }}>쿠폰 보관함</button></div>
+        {activeRedemptions.slice(0, 3).map((item) => <div className="reservation-row" key={item.id}><div className="time-box"><Check size={16} /></div><div className="reservation-info"><div className="reservation-name">{item.customer} · {activeCoupons.find((c) => c.id === item.couponId)?.title}</div><div className="reservation-meta">{new Date(item.usedAt).toLocaleString("ko-KR")}</div></div><span className="status-pill approved">사용 완료</span></div>)}
+        {!activeRedemptions.length ? <div className="empty-state"><strong>쿠폰 보관함이 비어 있어요</strong></div> : null}
+      </section>
     </>
   );
 
@@ -3481,11 +3197,128 @@ export default function Home() {
     </>
   );
 
-  const renderFinance = () => <SettlementWalletPanel storePublicId={previewBridgeStorePublicId || null} previewMode partnerSettlement={previewPartnerSettlementQuery.data ?? null} partnerSettlementLoading={previewPartnerSettlementQuery.isPending} partnerSettlementError={previewPartnerSettlementQuery.isError ? previewPartnerSettlementQuery.error.message : undefined} benefitSummary={previewBenefitSummaryQuery.data ?? null} benefitSummaryLoading={previewBenefitSummaryQuery.isLoading} benefitSummaryError={previewBenefitSummaryQuery.isError} />;
+  const renderFinance = () => {
+    const walletChargeAmount = parseCurrencyInput(walletCustomAmount);
+    const walletCustomAmountInvalid = walletCustomAmount.length > 0 && walletChargeAmount < MIN_WALLET_TOPUP_AMOUNT;
+    const walletChargeAmountInvalid = walletChargeAmount < MIN_WALLET_TOPUP_AMOUNT;
+    const partnerCommissionThisMonth = 120000;
+    const partnerIncomeTransaction: FinanceTransaction = { id: "finance-partner-income-demo", storeId: activeStore?.id ?? db.selectedStoreId, kind: "partner_income", title: "[파트너 영업수당 적립]", amount: 30000, balanceAfter: partnerCommissionThisMonth, createdAt: new Date().toISOString() };
+    const storeFinanceTransactions = db.financeTransactions.filter((transaction) => transaction.storeId === (activeStore?.id ?? db.selectedStoreId));
+    const adAndTopupTransactions = storeFinanceTransactions.filter((transaction) => transaction.kind !== "partner_income")
+      .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
+    const partnerSettlementRows = [
+      { id: partnerIncomeTransaction.id, date: partnerIncomeTransaction.createdAt.slice(0, 10), title: partnerIncomeTransaction.title, amount: partnerIncomeTransaction.amount, status: "정산 대기" },
+      { id: "partner-subscription-demo", date: offsetDate(-2), title: "[○○식당] 월 정기 구독 수당", amount: 3000, status: "정산 대기" },
+      { id: "partner-acquisition-demo", date: offsetDate(-3), title: "[가맹점 유치 보너스] 신규 매장 등록", amount: 30000, status: "입금 완료" },
+      { id: "partner-referral-demo", date: offsetDate(-4), title: "[소비자 회원 추천 수당] 추천 회원 가입", amount: 5000, status: "정산 대기" },
+    ];
+    const adSpendRate = Math.min(100, Math.round(db.adSpend / 120000 * 100));
+    const registeredPaymentSummary = paymentSettings.subscriptionMethod === "bank"
+      ? `${paymentSettings.bankName} ···· ${paymentSettings.bankLastFour} · 계좌 자동이체 등록됨`
+      : `${paymentSettings.issuer} ${paymentSettings.lastFour} · ${paymentSettings.refundBank} 등록됨`;
+    return (
+      <>
+        <div className="page-head finance-page-head" style={{ marginBottom: 8, alignItems: "flex-start" }}><div><h2 style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>광고 충전금</h2></div></div>
+        <section className="merchant-settings-card merchant-settings-card-compact" aria-label="결제 및 환불 관리" style={{ marginBottom: 8, padding: "2px 12px", borderRadius: 14 }}>
+          <button type="button" className="merchant-settings-row" onClick={() => openPaymentManager()} style={{ minHeight: 44, gap: 8, padding: "5px 0" }}>
+            <span className="merchant-settings-row-icon" style={{ width: 30, height: 30, borderRadius: 10 }}><CreditCard size={16} strokeWidth={2.2} /></span>
+            <span className="merchant-settings-row-copy" style={{ gap: 2 }}><strong style={{ fontSize: 14, lineHeight: 1.2 }}>결제 수단 및 환불 계좌 관리</strong><small style={{ fontSize: 12, lineHeight: 1.2 }}>{registeredPaymentSummary}</small>{partnershipPayoutSummary ? <small style={{ fontSize: 12, lineHeight: 1.2 }}>{partnershipPayoutSummary.bankName} ···· {partnershipPayoutSummary.lastFour} · 파트너 수당 계좌 등록됨</small> : null}</span>
+            <ChevronRight className="merchant-settings-row-chevron" size={19} aria-hidden="true" />
+          </button>
+        </section>
+        <section className="card finance-balance" id="wallet-topup-card" style={{ padding: 14 }}>
+            <div className="balance-label" style={{ fontSize: 12, lineHeight: 1.2 }}>사용 가능 충전금</div>
+            <div className="balance-value" style={{ margin: "2px 0 0", fontSize: 27, lineHeight: 1.1 }}>{formatMoney(db.balance)}<span style={{ fontSize: 15, marginLeft: 4 }}>원</span></div>
+            <small style={{ display: "block", marginTop: 4, color: "#6c757d", fontSize: 12, fontWeight: 500, lineHeight: 1.35 }}>쿠폰 무료 발행 · 손님이 매장에서 PIN 번호 인증 시 건당 1,000원 차감</small>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 6, marginTop: 8 }}>
+              {[50000, 100000].map((amount) => {
+                return <button key={amount} type="button" className="btn small" aria-label={`${formatMoney(amount)}원 더하기`} onClick={() => addWalletQuickAmount(amount)} style={{ minHeight: 36, padding: "0 8px", borderColor: "#e7e9eb", background: "#fff", color: "#343a40", fontWeight: 850 }}>{amount === 50000 ? "5만 원" : "10만 원"}</button>;
+              })}
+            </div>
+            <div className="field" style={{ marginTop: 7 }}>
+              <label htmlFor="wallet-custom-amount" style={{ marginBottom: 3, fontSize: 12, lineHeight: 1.2 }}>기타 금액 직접 입력</label>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <input ref={walletCustomAmountInputRef} id="wallet-custom-amount" className="input" type="text" inputMode="numeric" autoComplete="off" aria-invalid={walletCustomAmountInvalid} aria-describedby={walletCustomAmountInvalid ? "wallet-custom-amount-error" : undefined} placeholder="50,000원 이상 직접 입력" value={formatCurrencyInput(parseCurrencyInput(walletCustomAmount))} onChange={(event) => setWalletCustomAmount(event.target.value.replace(/\D/g, "").slice(0, 9))} style={{ flex: 1, minWidth: 0, height: 40, minHeight: 40, padding: "8px 11px", borderRadius: 10, borderColor: walletCustomAmountInvalid ? "#fa5252" : undefined }} />
+                {walletChargeAmount > 0 ? <button type="button" className="btn small" aria-label="충전 금액 초기화" onClick={() => { setWalletCustomAmount(""); walletCustomAmountInputRef.current?.focus(); }} style={{ flex: "0 0 auto", minHeight: 32, padding: "0 9px", fontSize: 12, fontWeight: 750 }}>초기화</button> : null}
+                <strong style={{ flex: "0 0 auto", color: "#495057" }}>원</strong>
+              </div>
+              {walletCustomAmountInvalid ? <small id="wallet-custom-amount-error" style={{ display: "block", marginTop: 4, color: "#fa5252", fontSize: 12, lineHeight: 1.4 }}>※ 충전은 최소 50,000원부터 가능합니다.</small> : null}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 8, padding: "6px 8px", borderRadius: 10, background: "#f8f9fa", minWidth: 0 }}>
+              <CreditCard size={14} style={{ flex: "0 0 auto", color: ORANGE }} />
+              <span style={{ color: "#868e96", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>충전 카드</span>
+              <strong style={{ minWidth: 0, flex: 1, overflow: "hidden", color: "#343a40", fontSize: 14, textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{paymentSettings.issuer} ···· {paymentSettings.lastFour}</strong>
+              <button type="button" className="btn small" onClick={() => openPaymentManager()} style={{ minHeight: 29, padding: "0 8px", color: ORANGE, fontSize: 12 }}>변경</button>
+            </div>
+            <div style={{ position: "relative", marginTop: 8 }}>
+              <button type="button" className="btn primary" disabled={walletChargeProcessing || walletChargeAmountInvalid} onClick={() => void simulateTopUp(walletChargeAmount)} style={{ width: "100%", minHeight: 46, opacity: walletChargeProcessing || walletChargeAmountInvalid ? 0.55 : 1 }}>
+                {walletChargeProcessing ? "충전 승인 중..." : "충전하기"}
+              </button>
+              {walletCustomAmountInvalid ? <button type="button" aria-label="충전하기 — 최소 50,000원 이상부터 충전할 수 있습니다" onClick={() => { notify("최소 50,000원 이상부터 충전하실 수 있습니다."); walletCustomAmountInputRef.current?.focus(); }} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, padding: 0, background: "transparent", opacity: 0, cursor: "not-allowed" }} /> : null}
+            </div>
+            <p style={{ margin: "5px 0 0", color: "#868e96", fontSize: 12, lineHeight: 1.3 }}>시연 충전은 실제 카드 청구 없이 화면에만 반영됩니다.</p>
+        </section>
+        <section className="card section-card" style={{ marginTop: 14, padding: 0, overflow: "hidden" }}>
+          <div role="tablist" aria-label="정산 내역 구분" style={{ display: "flex", alignItems: "stretch", gap: 4, padding: "12px 12px 0", borderBottom: "1px solid #dee2e6", background: "#f8f9fa" }}>
+            <button id="finance-tab-ad" type="button" role="tab" aria-selected={activeFinanceTab === "ad_spend"} aria-controls="finance-detail-panel" onClick={() => setActiveFinanceTab("ad_spend")} style={{ flex: 1, minWidth: 0, minHeight: 46, padding: "9px 5px", border: activeFinanceTab === "ad_spend" ? "1px solid #dee2e6" : "1px solid transparent", borderBottom: activeFinanceTab === "ad_spend" ? `3px solid ${ORANGE}` : "1px solid transparent", borderRadius: "12px 12px 0 0", background: activeFinanceTab === "ad_spend" ? "#fff" : "#f1f3f5", color: activeFinanceTab === "ad_spend" ? "#212529" : "#868e96", fontSize: 14, fontWeight: activeFinanceTab === "ad_spend" ? 850 : 650, lineHeight: 1.25, cursor: "pointer" }}>이번 달 광고비</button>
+            <button id="finance-tab-partner" type="button" role="tab" aria-selected={activeFinanceTab === "partner"} aria-controls="finance-detail-panel" onClick={() => setActiveFinanceTab("partner")} style={{ flex: 1, minWidth: 0, minHeight: 46, padding: "9px 5px", border: activeFinanceTab === "partner" ? "1px solid #dee2e6" : "1px solid transparent", borderBottom: activeFinanceTab === "partner" ? `3px solid ${ORANGE}` : "1px solid transparent", borderRadius: "12px 12px 0 0", background: activeFinanceTab === "partner" ? "#fff" : "#f1f3f5", color: activeFinanceTab === "partner" ? "#212529" : "#868e96", fontSize: 14, fontWeight: activeFinanceTab === "partner" ? 850 : 650, lineHeight: 1.25, cursor: "pointer" }}>파트너 영업수당</button>
+          </div>
+          {activeFinanceTab === "ad_spend" ? <div id="finance-detail-panel" role="tabpanel" aria-labelledby="finance-tab-ad" style={{ padding: 16 }}>
+            <div style={{ padding: 14, border: "1px solid #ffe0cb", borderRadius: 16, background: "linear-gradient(145deg, #fff7f0, #fff 80%)" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}><div><div style={{ color: "#7b6558", fontSize: 14, fontWeight: 750 }}>이번 달 총 광고 집행액</div><strong style={{ display: "block", marginTop: 5, color: "#212529", fontSize: 22, fontWeight: 900 }}>{formatMoney(db.adSpend)}원</strong></div><div style={{ textAlign: "right" }}><div style={{ color: "#868e96", fontSize: 12, fontWeight: 700 }}>잔여 충전금</div><strong style={{ display: "block", marginTop: 6, color: ORANGE, fontSize: 15, fontWeight: 900 }}>{formatMoney(db.balance)}원</strong></div></div>
+              <div role="progressbar" aria-label="이번 달 광고비 소진율" aria-valuemin={0} aria-valuemax={100} aria-valuenow={adSpendRate} style={{ height: 8, marginTop: 13, overflow: "hidden", borderRadius: 999, background: "#f0f1ef" }}><div style={{ width: `${adSpendRate}%`, height: "100%", borderRadius: 999, background: ORANGE }} /></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 6, color: "#868e96", fontSize: 12, fontWeight: 700 }}><span>광고비 소진율</span><span>{adSpendRate}%</span></div>
+            </div>
+            <div className="section-title" style={{ marginTop: 14, marginBottom: 4 }}><div><h3>상세 광고 집행 내역</h3><p>날짜별 집행 및 충전 기록</p></div><span className="chip">이번 달</span></div>
+            {adAndTopupTransactions.length ? <>
+              {adAndTopupTransactions.slice(0, 1).map((transaction) => <div className="finance-line" key={transaction.id}>
+              <span style={{ minWidth: 0, flex: 1 }}><small style={{ display: "block", marginBottom: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>{formatDate(transaction.createdAt.slice(0, 10))}</small><span>{transaction.kind === "topup" ? <Coins size={15} style={{ verticalAlign: "middle", marginRight: 7, color: ORANGE }} /> : <TrendingUp size={15} style={{ verticalAlign: "middle", marginRight: 7, color: "#7c927c" }} />}{transaction.title}</span>{transaction.balanceAfter != null ? <small style={{ display: "block", marginTop: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>(잔액 {formatMoney(transaction.balanceAfter)}원)</small> : null}</span>
+              <strong style={{ flex: "0 0 auto", color: transaction.kind === "topup" ? "#2f9e44" : "#343a40" }}>{transaction.kind === "topup" ? "+" : "-"}{formatMoney(transaction.amount)}원</strong>
+              </div>)}
+              <div id="finance-ad-history-extra" aria-hidden={!adHistoryExpanded} style={{ display: "grid", gridTemplateRows: adHistoryExpanded ? "1fr" : "0fr", opacity: adHistoryExpanded ? 1 : 0, transition: "grid-template-rows 240ms ease, opacity 200ms ease" }}>
+                <div style={{ minHeight: 0, overflow: "hidden" }}>{adAndTopupTransactions.slice(1).map((transaction) => <div className="finance-line" key={transaction.id}>
+                  <span style={{ minWidth: 0, flex: 1 }}><small style={{ display: "block", marginBottom: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>{formatDate(transaction.createdAt.slice(0, 10))}</small><span>{transaction.kind === "topup" ? <Coins size={15} style={{ verticalAlign: "middle", marginRight: 7, color: ORANGE }} /> : <TrendingUp size={15} style={{ verticalAlign: "middle", marginRight: 7, color: "#7c927c" }} />}{transaction.title}</span>{transaction.balanceAfter != null ? <small style={{ display: "block", marginTop: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>(잔액 {formatMoney(transaction.balanceAfter)}원)</small> : null}</span>
+                  <strong style={{ flex: "0 0 auto", color: transaction.kind === "topup" ? "#2f9e44" : "#343a40" }}>{transaction.kind === "topup" ? "+" : "-"}{formatMoney(transaction.amount)}원</strong>
+                </div>)}</div>
+              </div>
+              {adAndTopupTransactions.length > 1 ? <button type="button" aria-expanded={adHistoryExpanded} aria-controls="finance-ad-history-extra" onClick={() => setAdHistoryExpanded((expanded) => !expanded)} style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 9, padding: "10px 12px", border: "1px solid #dee2e6", borderRadius: 10, background: "#f8f9fa", color: "#6c757d", fontSize: 12, fontWeight: 750, cursor: "pointer" }}>
+                {adHistoryExpanded ? "상세 내역 접기" : `상세 내역 전체 보기 (${adAndTopupTransactions.length}건)`}<ChevronDown size={15} style={{ transform: adHistoryExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 200ms ease" }} />
+              </button> : null}
+            </> : <div className="empty-state"><div className="empty-icon"><Coins size={20} /></div><strong>이번 달 광고비 내역이 없어요</strong><p>쿠폰 PIN 인증 및 충전 내역이 여기에 표시돼요.</p></div>}
+          </div> : <div id="finance-detail-panel" role="tabpanel" aria-labelledby="finance-tab-partner" style={{ padding: 16 }}>
+            <div style={{ padding: 14, border: "1px solid #dbeafe", borderRadius: 16, background: "linear-gradient(145deg, #eff6ff, #fff 80%)" }}>
+              <div style={{ color: "#426389", fontSize: 14, fontWeight: 750 }}>이번 달 정산 예정 수당</div>
+              <strong style={{ display: "block", marginTop: 5, color: "#2563eb", fontSize: 23, fontWeight: 900 }}>{formatMoney(partnerCommissionThisMonth)}원</strong>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, marginTop: 10, padding: "6px 9px", border: "1px solid #d1fae5", borderRadius: 999, background: "#ecfdf5", color: "#15803d", fontSize: 12, fontWeight: 800 }}><CalendarDays size={13} /> 매월 10일 등록된 수당 통장으로 자동 입금</span>
+            </div>
+            <div className="section-title" style={{ marginTop: 14, marginBottom: 4 }}><div><h3>상세 정산 내역</h3><p>가맹점·회원 모집 수당</p></div><span className="chip">이번 달</span></div>
+            {partnerSettlementRows.slice(0, 2).map((transaction) => <div className="finance-line" key={transaction.id}>
+              <span style={{ minWidth: 0, flex: 1 }}><small style={{ display: "block", marginBottom: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>{formatDate(transaction.date)}</small><span><Wallet size={15} style={{ verticalAlign: "middle", marginRight: 7, color: "#2563eb" }} />{transaction.title}</span></span>
+              <span style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><strong style={{ color: "#2563eb", fontSize: 14 }}>+{formatMoney(transaction.amount)}원</strong><span className={`status-pill ${transaction.status === "입금 완료" ? "approved" : "pending"}`}>{transaction.status}</span></span>
+            </div>)}
+            <div id="finance-partner-history-extra" aria-hidden={!partnerHistoryExpanded} style={{ display: "grid", gridTemplateRows: partnerHistoryExpanded ? "1fr" : "0fr", opacity: partnerHistoryExpanded ? 1 : 0, transition: "grid-template-rows 240ms ease, opacity 200ms ease" }}>
+              <div style={{ minHeight: 0, overflow: "hidden" }}>{partnerSettlementRows.slice(2).map((transaction) => <div className="finance-line" key={transaction.id}>
+                <span style={{ minWidth: 0, flex: 1 }}><small style={{ display: "block", marginBottom: 3, color: "#868e96", fontSize: 12, fontWeight: 650 }}>{formatDate(transaction.date)}</small><span><Wallet size={15} style={{ verticalAlign: "middle", marginRight: 7, color: "#2563eb" }} />{transaction.title}</span></span>
+                <span style={{ flex: "0 0 auto", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5 }}><strong style={{ color: "#2563eb", fontSize: 14 }}>+{formatMoney(transaction.amount)}원</strong><span className={`status-pill ${transaction.status === "입금 완료" ? "approved" : "pending"}`}>{transaction.status}</span></span>
+              </div>)}</div>
+            </div>
+            {partnerSettlementRows.length > 2 ? <button type="button" aria-expanded={partnerHistoryExpanded} aria-controls="finance-partner-history-extra" onClick={() => setPartnerHistoryExpanded((expanded) => !expanded)} style={{ display: "flex", width: "100%", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 9, padding: "10px 12px", border: "1px solid #dee2e6", borderRadius: 10, background: "#f8f9fa", color: "#6c757d", fontSize: 12, fontWeight: 750, cursor: "pointer" }}>
+              {partnerHistoryExpanded ? "상세 내역 접기" : `상세 내역 전체 보기 (${partnerSettlementRows.length}건)`}<ChevronDown size={15} style={{ transform: partnerHistoryExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 200ms ease" }} />
+            </button> : null}
+          </div>}
+        </section>
+      </>
+    );
+  };
 
+  const formatTrialSubmittedAt = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")} · ${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  };
   const renderTrialApplicationCard = (application: TrialApplicationRecord) => {
     const profileNickname = application.profileNickname || application.nickname;
-    const campaignTitle = activeCampaigns.find((campaign) => campaign.id === application.campaignId)?.title ?? application.centralCampaignTitle ?? "체험단";
+    const campaignTitle = activeCampaigns.find((campaign) => campaign.id === application.campaignId)?.title ?? "체험단";
     const linkedBooking = db.bookings.find((booking) => booking.trialApplicationId === application.id);
     const isVisitComplete = application.status === "selected" && linkedBooking?.status === "visited";
     const statusLabel = application.status === "pending" ? "심사 대기" : application.status === "selected" ? isVisitComplete ? "방문 완료" : "선정 완료" : "반려 완료";
@@ -3499,7 +3332,7 @@ export default function Home() {
     const applicantPhoneDigits = applicantPhone.replace(/\D/g, "");
     const applicantPhoneIsMasked = /[•●*×xX]/u.test(applicantPhone);
     const applicantPhoneHref = !applicantPhoneIsMasked && applicantPhoneDigits.length >= 10 ? applicantPhone.replace(/[^\d+]/g, "") : "";
-    const applicationDeleteButton = application.centralPublicId ? null : <button type="button" className={`trial-application-delete whitespace-nowrap${application.status === "selected" ? " trial-application-delete-top" : ""}`} title="지원서 삭제" aria-label={`${profileNickname} 지원 내역 삭제`} onClick={() => deleteTrialApplication(application)}>삭제</button>;
+    const applicationDeleteButton = <button type="button" className={`trial-application-delete whitespace-nowrap${application.status === "selected" ? " trial-application-delete-top" : ""}`} title="지원서 삭제" aria-label={`${profileNickname} 지원 내역 삭제`} onClick={() => deleteTrialApplication(application)}>삭제</button>;
     return (
       <article className={`card trial-application-card${removingTrialApplicationIds.has(application.id) ? " removing" : ""}`} key={application.id}>
         <div className="trial-application-header">
@@ -3531,12 +3364,12 @@ export default function Home() {
   };
   const renderCampaigns = () => {
     const activeCampaignIds = new Set(activeCampaigns.map((campaign) => campaign.id));
-    const applications = activeTrialApplications.filter((application) => activeCampaignIds.has(application.campaignId) || Boolean(application.centralPublicId));
+    const applications = activeTrialApplications.filter((application) => activeCampaignIds.has(application.campaignId));
     const pendingApplications = applications.filter((application) => application.status === "pending");
     const processedApplications = applications.filter((application) => application.status !== "pending");
     const selectedCount = applications.filter((application) => application.status === "selected").length;
     const rejectedCount = applications.filter((application) => application.status === "rejected").length;
-    const recruitmentGoal = activeCampaigns.reduce((total, campaign) => total + (campaign.recruitmentGoal ?? 0), 0) + previewTrialCampaigns.reduce((total, campaign) => total + (campaign.recruitmentGoal ?? 0), 0);
+    const recruitmentGoal = activeCampaigns.reduce((total, campaign) => total + (campaign.recruitmentGoal ?? 0), 0);
     return (
       <>
         <div className="page-head trial-applicant-page-head" style={{ marginBottom: 10 }}><div><h2>체험단 지원자</h2></div></div>
@@ -3744,7 +3577,7 @@ export default function Home() {
         <section className="merchant-profile-card" aria-label="가맹점주 계정">
           <div className="merchant-profile-card-top"><span>가맹점주 계정</span><span className="merchant-profile-store-icon"><Store size={22} strokeWidth={2.3} /></span></div>
           <h1>{basicStoreInfo.name}</h1>
-          <div className="merchant-profile-identifiers" aria-label="매장 확인 번호와 파트너 고유번호">
+          <div className="merchant-profile-identifiers" aria-label="매장 확인 번호와 영업 고유 번호">
             <div className="merchant-profile-identifier">
               <span className="merchant-profile-identifier-label">매장 확인 번호 (PIN)</span>
               <div className="merchant-profile-identifier-value-row">
@@ -3752,7 +3585,7 @@ export default function Home() {
               </div>
             </div>
             <div className="merchant-profile-identifier">
-              <span className="merchant-profile-identifier-label">파트너 고유번호</span>
+              <span className="merchant-profile-identifier-label">영업 고유 번호</span>
               <strong className="merchant-profile-identifier-value merchant-profile-partner-code">{currentStorePartnerCode || "—"}</strong>
             </div>
           </div>
@@ -3762,16 +3595,13 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="merchant-settings-card merchant-settings-card-compact" aria-label="사업장 정보 관리">
-          {renderSettingRow(Store, "사업장 정보", `${basicStoreInfo.name} · ${savedAddress} · ${basicStoreInfo.storePhone}`, openBasicInfoEditor)}
+        <section className="merchant-settings-card merchant-settings-card-compact" aria-label="매장 정보 관리">
+          {renderSettingRow(Store, "매장 기본 정보", `${basicStoreInfo.name} · ${savedAddress} · ${basicStoreInfo.storePhone}`, openBasicInfoEditor)}
         </section>
 
-        <section className="merchant-settings-card merchant-settings-card-compact" aria-label="매장 쿠폰 PIN 설정">
+        <section className="merchant-settings-card merchant-settings-card-compact" aria-label="매장 인증">
           {renderSettingRow(ShieldCheck, "매장 쿠폰 PIN 설정", "이 매장의 모든 쿠폰에 공통 적용하고 다시 확인·변경합니다.", openCouponPinSettings)}
         </section>
-        <PartnerApplicationSettings accountKey={effectiveLiveAccountId ?? "merchant-demo-account"} variant="legacy" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} onApprovedCodeChange={setPreviewPartnerCode} />
-        <MerchantCreditRefundRequest variant="legacy" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} />
-        <MerchantSupportRequest variant="legacy" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} />
       </div>
     );
   };
@@ -3782,6 +3612,7 @@ export default function Home() {
       case "home": return renderHome();
       case "reservations": return activeBookingChat ? renderBookingChat() : renderReservations();
       case "coupons": return renderCoupons();
+      case "pin": return renderPin();
       case "my": return renderMy();
       case "account": return renderAccount();
       case "stores": return <>{returnToMy}{renderStores()}</>;
@@ -3873,7 +3704,6 @@ export default function Home() {
   const saveLiveStore = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!effectiveLiveAccountId) { setLiveError("매장을 만들 사업자 계정을 먼저 등록해 주세요."); return; }
-    if (isPreviewOnlyStoreCategory(liveStoreForm.category, liveStoreForm.businessType)) { setLiveError("해당 업종은 현재 사업장 등록에서 지원하지 않습니다."); return; }
     const region = adminRegions.find(item => item.code === liveStoreForm.dongCode);
     if (!region || region.province !== liveStoreForm.province || region.district !== liveStoreForm.district || region.dong !== liveStoreForm.dong) { setLiveError("시·도, 시·군·구, 행정동을 다시 확인해 주세요."); return; }
     if (!liveStoreForm.roadAddress.trim()) { setLiveError("도로명 주소를 입력하거나 주소 검색에서 선택해 주세요."); return; }
@@ -3908,57 +3738,35 @@ export default function Home() {
       } catch (error) { uploadError = error instanceof Error ? error.message : "일부 파일 업로드에 실패했어요."; }
       await queryClient.invalidateQueries();
       if (uploadError) { setLiveError(`매장 정보는 저장됐지만 파일 업로드를 마치지 못했어요. ${uploadError}`); }
-      else notifyLive(liveStoreEditing ? "사업장 정보를 저장했어요." : liveStores.length === 0 ? "사업장 정보를 등록했어요." : "매장을 등록했어요.");
+      else notifyLive(liveStoreEditing ? "매장 정보를 저장했어요." : "매장을 등록했어요.");
     } catch (error) { setLiveError(error instanceof Error ? error.message : "매장 정보를 저장하지 못했어요."); }
   };
   const saveLiveCoupon = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!effectiveLiveStoreId || !liveStore?.canWriteStore) { setLiveError("이 매장에 쿠폰을 만들 권한이 없습니다."); return; }
     setLiveError("");
-    const useStoreRadiusTarget = liveCouponForm.couponType === "special";
-    let explicitTarget: CouponRegionTarget | CouponStoreRadiusTarget;
-    let legacyTargetCodes: string[];
-    if (useStoreRadiusTarget) {
-      explicitTarget = createStoreRadiusCouponTarget();
-      legacyTargetCodes = [];
-    } else {
-      if (!isCouponRegionTarget(liveCouponTarget) || liveCouponTarget.targetScope === "none") {
-        setLiveCouponTargetError(liveCouponTarget.targetScope === "dong" ? "대상 읍·면·동을 한 곳 이상 선택해 주세요." : "쿠폰 대상 지역을 정본 행정구역으로 선택해 주세요.");
-        return;
-      }
-      if (liveCouponTarget.targetScope === "dong" && liveCouponTarget.targetDongCodes.length < 1) {
-        setLiveCouponTargetError("대상 읍·면·동을 한 곳 이상 선택해 주세요.");
-        return;
-      }
-      explicitTarget = normalizeCouponRegionTarget(liveCouponTarget);
-      legacyTargetCodes = couponRegionTargetToLegacyCodes(explicitTarget);
-    }
-    setLiveCouponTargetError("");
     try {
       const mediaIds: string[] = [];
       for (const file of liveCouponMedia) {
         const uploaded = await assetUploadMutation.mutateAsync({ storePublicId: effectiveLiveStoreId, assetType: "coupon_image", originalName: file.name, mimeType: file.type, base64: await fileToBase64(file), isPrimary: false });
         mediaIds.push(uploaded.publicId);
       }
-      const isTrialCoupon = liveCouponForm.couponType === "trial";
-      const couponSubmission = {
+      const targetCode = adminRegions.find(item => item.province === liveCouponRegion.province && item.district === liveCouponRegion.district && item.dong === liveCouponRegion.dong)?.code ?? liveStore.dongCode;
+      const created = await couponCreateMutation.mutateAsync({
         storePublicId: effectiveLiveStoreId, idempotencyKey: crypto.randomUUID(), title: liveCouponForm.title.trim(), description: liveCouponForm.description.trim(),
         couponType: liveCouponForm.couponType, discountMode: liveCouponForm.discountMode,
         discountValue: liveCouponForm.discountMode === "service" ? 0 : Number(liveCouponForm.discountValue) || 0,
         originalPrice: Number(liveCouponForm.originalPrice) || 0, serviceGift: liveCouponForm.serviceGift.trim(),
         startsOn: liveCouponForm.startsOn, endsOn: liveCouponForm.endsOn, quantity: Number(liveCouponForm.quantity) || 1,
         distributionMultiplier: Number(liveCouponForm.distributionMultiplier) || 3,
-        targetMode: useStoreRadiusTarget ? ("store_radius" as const) : ("region" as const), targetRegions: legacyTargetCodes, targetScope: explicitTarget.targetScope, targetAreaLevel: explicitTarget.targetAreaLevel, targetDistrictCode: explicitTarget.targetDistrictCode, targetDongCodes: [...explicitTarget.targetDongCodes], targetGender: liveCouponForm.targetGender,
-        targetAges: liveCouponForm.targetAges.length ? liveCouponForm.targetAges : ["all"], minorRestricted: liveCouponForm.minorRestricted, radiusKm: useStoreRadiusTarget ? 5 : Number(liveCouponForm.radiusKm) || 5, mediaAssetPublicIds: mediaIds,
-      };
-      const created = await couponCreateMutation.mutateAsync(couponSubmission);
+        targetRegions: liveCouponTargets.length ? liveCouponTargets : [targetCode], targetGender: liveCouponForm.targetGender,
+        targetAges: liveCouponForm.targetAges.length ? liveCouponForm.targetAges : ["all"], radiusKm: Number(liveCouponForm.radiusKm) || 5, mediaAssetPublicIds: mediaIds,
+      });
       await queryClient.invalidateQueries();
       setLiveCouponFormOpen(false);
       setLiveCouponMedia([]);
-      setLiveCouponSection("issued");
-      setLiveTab(isTrialCoupon ? "trials" : "coupons");
       if (liveAccount?.verificationStatus === "verified") {
-        const activated = await executeLive(() => couponStatusMutation.mutateAsync({ storePublicId: effectiveLiveStoreId, couponPublicId: created.publicId, status: "active" }), "쿠폰이 발행되었습니다.");
+        const activated = await executeLive(() => couponStatusMutation.mutateAsync({ storePublicId: effectiveLiveStoreId, couponPublicId: created.publicId, status: "active" }), "쿠폰을 발행했어요.");
         if (!activated) notifyLive("쿠폰 초안을 저장했어요. 상태를 확인한 뒤 다시 발행해 주세요.");
       } else notifyLive("쿠폰 초안을 저장했어요. 사업자 인증이 끝나면 발행할 수 있어요.");
     } catch (error) { setLiveError(error instanceof Error ? error.message : "쿠폰을 저장하지 못했어요."); }
@@ -4006,55 +3814,18 @@ export default function Home() {
     const ok = await executeLive(() => chatSendMutation.mutateAsync({ conversationPublicId: liveConversationPublicId, idempotencyKey: crypto.randomUUID(), body: message }), "메시지를 저장했어요.");
     if (ok) setLiveChatDraft("");
   };
-  const resetLiveTrialForm = () => {
-    setLiveTrialFormOpen(false);
-    setLiveTrialIdempotencyKey(crypto.randomUUID());
-    setLiveTrialForm({ title: "", description: "", benefit: "", slots: "5", visitStart: "", visitEnd: "", targetRegionCodes: [], targetGender: "all", targetAgeBands: [], minorRestricted: false, facilityTags: [] });
-  };
   const createLiveTrial = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const storePublicId = previewBridgeEnabled ? previewBridgeStorePublicId : effectiveLiveStoreId;
-    if (!storePublicId) return;
+    if (!effectiveLiveStoreId) return;
     try {
       const targetCode = adminRegions.find(item => item.province === liveCouponRegion.province && item.district === liveCouponRegion.district && item.dong === liveCouponRegion.dong)?.code ?? liveStore?.dongCode ?? "";
-      const targetRegionCodes = liveTrialForm.targetRegionCodes.length ? liveTrialForm.targetRegionCodes : targetCode ? [targetCode] : [];
-      if (previewBridgeEnabled) {
-        if (!previewCentralMockOrigin) throw new Error("격리된 Preview Central Mock에 연결할 수 없습니다.");
-        await requestPreviewTrialApi<CentralPreviewTrialCampaign>(previewCentralMockOrigin, `/v1/business/stores/${encodeURIComponent(previewBridgeStorePublicId)}/trial-campaigns`, {
-          method: "POST",
-          body: JSON.stringify({
-            idempotencyKey: liveTrialIdempotencyKey,
-            title: liveTrialForm.title.trim(),
-            benefit: liveTrialForm.benefit.trim() || undefined,
-            mission: liveTrialForm.description.trim() || undefined,
-            recruitmentGoal: Number(liveTrialForm.slots) || 1,
-            requiredGender: liveTrialForm.targetGender,
-            requiredAgeBands: liveTrialForm.targetAgeBands.length ? liveTrialForm.targetAgeBands : ["all"],
-            minorRestricted: liveTrialForm.minorRestricted,
-            targetRegionCodes,
-            reviewChannels: ["instagram", "blog", "youtube", "tiktok"],
-            applicationEndsOn: liveTrialForm.visitEnd || undefined,
-            facilityTags: liveTrialForm.facilityTags,
-          }),
-        });
-        setLiveTab("trials");
-        resetLiveTrialForm();
-        notifyLive("체험단 모집이 Preview Mock에 저장되어 소비자앱 체험단 상세에 공개되었습니다.");
-        return;
-      }
-
-      const campaign = await trialCreateMutation.mutateAsync({ storePublicId, idempotencyKey: liveTrialIdempotencyKey, title: liveTrialForm.title.trim(), recruitmentGoal: Number(liveTrialForm.slots) || 1, requiredGender: liveTrialForm.targetGender, requiredAgeBands: liveTrialForm.targetAgeBands.length ? liveTrialForm.targetAgeBands : ["all"], minorRestricted: liveTrialForm.minorRestricted, targetRegionCodes: liveTrialForm.targetRegionCodes.length ? liveTrialForm.targetRegionCodes : [targetCode], reviewChannels: ["instagram", "blog", "youtube", "tiktok"], applicationEndsOn: liveTrialForm.visitEnd || undefined });
+      const campaign = await trialCreateMutation.mutateAsync({ storePublicId: effectiveLiveStoreId, idempotencyKey: liveTrialIdempotencyKey, title: liveTrialForm.title.trim(), recruitmentGoal: Number(liveTrialForm.slots) || 1, requiredGender: liveTrialForm.targetGender, requiredAgeBands: liveTrialForm.targetAgeBands.length ? liveTrialForm.targetAgeBands : ["all"], targetRegionCodes: liveTrialForm.targetRegionCodes.length ? liveTrialForm.targetRegionCodes : [targetCode], reviewChannels: ["instagram", "blog", "youtube", "tiktok"], applicationEndsOn: liveTrialForm.visitEnd || undefined });
+      setLiveTrialFormOpen(false); setLiveTrialIdempotencyKey(crypto.randomUUID()); setLiveTrialForm({ title: "", description: "", benefit: "", slots: "5", visitStart: "", visitEnd: "", targetRegionCodes: [], targetGender: "all", targetAgeBands: [] });
       await queryClient.invalidateQueries();
-      setLiveTab("trials");
       if (liveAccount?.verificationStatus === "verified") {
-        const opened = await executeLive(() => trialStatusMutation.mutateAsync({ storePublicId, campaignPublicId: campaign.publicId, status: "open" }));
-        if (!opened) { notifyLive("모집 초안은 저장됐지만 공개 상태 변경에 실패했습니다."); return; }
-        resetLiveTrialForm();
-        notifyLive("체험단 모집이 발행되었습니다.");
-      } else {
-        resetLiveTrialForm();
-        notifyLive("체험단 초안을 저장했어요. 사업자 인증 후 모집을 시작할 수 있어요.");
-      }
+        const opened = await executeLive(() => trialStatusMutation.mutateAsync({ storePublicId: effectiveLiveStoreId, campaignPublicId: campaign.publicId, status: "open" }), "체험단 모집을 시작했어요.");
+        if (!opened) notifyLive("모집 초안을 저장했어요. 상태를 확인한 뒤 다시 시작해 주세요.");
+      } else notifyLive("체험단 초안을 저장했어요. 사업자 인증 후 모집을 시작할 수 있어요.");
     } catch (error) { setLiveError(error instanceof Error ? error.message : "체험단 모집을 저장하지 못했어요."); }
   };
   const changeLiveTrialStatus = (campaignPublicId: string, status: "open" | "paused" | "closed") => {
@@ -4087,22 +3858,10 @@ export default function Home() {
     .live-pill{display:inline-flex;align-items:center;justify-content:center;min-height:33px;padding:5px 11px;border:1px solid #e9ecef;border-radius:999px;background:#fff;color:#495057;font-size:12px;font-weight:750;white-space:nowrap}.live-pill.active{border-color:#ff6f0f;background:#fff2e9;color:#d95b00}.live-pills{display:flex;flex-wrap:wrap;gap:7px}.live-status{display:inline-flex;align-items:center;min-height:25px;padding:4px 9px;border-radius:999px;background:#f1f3f5;color:#667078;font-size:11px;font-weight:800;white-space:nowrap}.live-status.active,.live-status.approved,.live-status.selected{background:#e9f7ef;color:#16834a}.live-status.pending,.live-status.draft{background:#fff4e8;color:#c65a00}.live-status.paused,.live-status.closed,.live-status.rejected{background:#f1f3f5;color:#6c757d}
     .live-list{display:flex;flex-direction:column;gap:10px}.live-list-item{padding:13px 0;border-bottom:1px solid #f1f2f3}.live-list-item:last-child{padding-bottom:0;border-bottom:0}.live-item-title{color:#212529;font-size:14px;font-weight:850;line-height:1.35}.live-item-meta{margin-top:4px;color:#868e96;font-size:12px;line-height:1.4}.live-empty{padding:22px 14px;border-radius:15px;background:#f8f9fa;color:#868e96;font-size:13px;text-align:center}.live-alert{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px 13px;border:1px solid #ffc9c9;border-radius:13px;background:#fff5f5;color:#c92a2a;font-size:13px;font-weight:700;line-height:1.45}.live-alert button{border:0;background:none;color:inherit;font-size:20px;line-height:1}.live-info{margin:10px 0 0;padding:11px 12px;border-radius:12px;background:#f8f9fa;color:#6c757d;font-size:12px;line-height:1.5}.live-info.orange{background:#fff5ee;color:#b84b00}.live-consent{padding:10px 11px;border-radius:12px;background:#f8f9fa;color:#6c757d;font-size:11px;line-height:1.5}
     .live-bottom{position:fixed;z-index:40;bottom:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,430px);padding:7px 5px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #edf0f2;background:rgba(255,255,255,.97);backdrop-filter:blur(14px)}.live-tab-button{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;color:#98a0a8;font:inherit;font-size:10px;font-weight:750}.live-tab-button.active{color:#ff6f0f}.live-tab-button svg{width:20px;height:20px}
-    .live-overlay{position:fixed;z-index:100;top:0;bottom:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;width:min(100vw,430px);max-width:430px;padding-top:env(safe-area-inset-top);background:#fff;box-shadow:0 0 30px rgba(23,32,42,.2)}.live-overlay-head{display:flex;flex:none;align-items:center;gap:10px;min-height:58px;padding:8px 16px;border-bottom:1px solid #f0f1f2}.live-overlay-head strong{min-width:0;flex:1;font-size:17px;font-weight:900}.live-close{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:#f5f6f7;color:#343a40}.live-overlay-body{flex:1;overflow:auto;padding:16px 16px calc(22px + env(safe-area-inset-bottom));overscroll-behavior:contain}.live-overlay-footer{flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #f0f1f2;background:#fff}.live-auth{display:flex;min-height:100dvh;flex-direction:column;justify-content:center;padding:28px 22px}.live-auth-mark{display:grid;place-items:center;width:58px;height:58px;margin-bottom:22px;border-radius:18px;background:#fff2e9;color:#ff6f0f}.live-auth h1{margin:0 0 8px;font-size:25px;font-weight:900;letter-spacing:-.6px}.live-auth p{margin:0 0 20px;color:#868e96;font-size:14px;line-height:1.55}.live-photo{width:64px;height:64px;flex:none;object-fit:cover;border-radius:14px;background:#f1f3f5}.live-coupon-list{display:flex;flex-direction:column;gap:0;overflow:hidden;border:1px solid #f3f4f6;border-radius:14px;background:#fff}.live-coupon-card{margin:0;padding:14px;border:0;border-bottom:1px solid #f1f3f5;border-radius:0;background:#fff;box-shadow:none}.live-coupon-card:last-child{border-bottom:0}.live-coupon-main{display:flex;align-items:center;gap:12px;min-width:0}.live-coupon-media{position:relative;display:grid;flex:0 0 80px;width:80px;height:80px;place-items:center;overflow:hidden;border:1px solid #f3f4f6;border-radius:12px;background:#fff7ed;color:#ea580c}.live-coupon-media img{display:block;width:100%;height:100%;object-fit:cover}.live-coupon-media img[hidden],.live-coupon-fallback[hidden]{display:none}.live-coupon-fallback{display:grid;place-items:center;width:100%;height:100%}.live-coupon-copy{min-width:0;flex:1}.live-coupon-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}.live-coupon-heading .live-status{flex:none}.live-coupon-title{display:-webkit-box;min-width:0;flex:1;overflow:hidden;color:#111827;font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}.live-coupon-benefit{margin-top:4px;color:#111827;font-size:17px;font-weight:900;line-height:1.3}.live-coupon-meta{margin-top:4px;color:#6b7280;font-size:13px;line-height:1.4;overflow-wrap:anywhere}.live-coupon-description{display:-webkit-box;margin:10px 0 0;overflow:hidden;color:#374151;font-size:13px;line-height:1.45;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}.live-coupon-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:10px}.live-chat{display:flex;flex-direction:column;gap:9px}.live-chat-message{max-width:83%;padding:10px 12px;border-radius:14px;background:#f1f3f5;font-size:13px;line-height:1.45;white-space:pre-wrap}.live-chat-message.mine{align-self:flex-end;background:#ff6f0f;color:#fff}.live-toast{position:fixed;z-index:150;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(min(100vw,430px) - 32px);padding:11px 15px;border-radius:999px;background:#212529;color:#fff;font-size:13px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.16)}
+    .live-overlay{position:fixed;z-index:100;top:0;bottom:0;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;width:min(100vw,430px);max-width:430px;padding-top:env(safe-area-inset-top);background:#fff;box-shadow:0 0 30px rgba(23,32,42,.2)}.live-overlay-head{display:flex;flex:none;align-items:center;gap:10px;min-height:58px;padding:8px 16px;border-bottom:1px solid #f0f1f2}.live-overlay-head strong{min-width:0;flex:1;font-size:17px;font-weight:900}.live-close{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:#f5f6f7;color:#343a40}.live-overlay-body{flex:1;overflow:auto;padding:16px 16px calc(22px + env(safe-area-inset-bottom));overscroll-behavior:contain}.live-overlay-footer{flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #f0f1f2;background:#fff}.live-auth{display:flex;min-height:100dvh;flex-direction:column;justify-content:center;padding:28px 22px}.live-auth-mark{display:grid;place-items:center;width:58px;height:58px;margin-bottom:22px;border-radius:18px;background:#fff2e9;color:#ff6f0f}.live-auth h1{margin:0 0 8px;font-size:25px;font-weight:900;letter-spacing:-.6px}.live-auth p{margin:0 0 20px;color:#868e96;font-size:14px;line-height:1.55}.live-photo{width:64px;height:64px;flex:none;object-fit:cover;border-radius:14px;background:#f1f3f5}.live-chat{display:flex;flex-direction:column;gap:9px}.live-chat-message{max-width:83%;padding:10px 12px;border-radius:14px;background:#f1f3f5;font-size:13px;line-height:1.45;white-space:pre-wrap}.live-chat-message.mine{align-self:flex-end;background:#ff6f0f;color:#fff}.live-toast{position:fixed;z-index:150;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(min(100vw,430px) - 32px);padding:11px 15px;border-radius:999px;background:#212529;color:#fff;font-size:13px;font-weight:750;box-shadow:0 6px 20px rgba(0,0,0,.16)}
     @media(max-width:360px){.live-header{gap:7px;padding-right:12px;padding-left:12px}.live-scroll{padding-right:12px;padding-left:12px}.live-card{padding:13px}.live-stat{padding:12px}.live-button{padding:0 10px}.live-grid-2{gap:8px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-
-    .live-coupon-storeline{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:18px;margin-bottom:2px}
-    .live-coupon-store-name{min-width:0;overflow:hidden;color:#6b7280;font-size:12px;font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
-    .live-coupon-dday{border-color:#fed7aa;background:#fff7ed;color:#ea580c}
-    .live-coupon-heading{align-items:center}
-    .live-coupon-benefit{margin-top:2px;color:#111827;font-size:17px;font-weight:900}
-    .live-coupon-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-width:0;margin-top:2px;line-height:1.3}
-    .live-coupon-price del{color:#9ca3af;font-size:13px;font-weight:500}
-    .live-coupon-price strong{color:#111827;font-size:17px;font-weight:900}
-    .live-coupon-price span{color:#ea580c;font-size:12px;font-weight:800}
-    .live-coupon-actions .live-button:not(.primary){min-height:32px;border-color:#e5e7eb;border-radius:6px;background:#f3f4f6;color:#1f2937;font-size:13px;font-weight:600}
-    @media(max-width:360px){.live-coupon-card{padding:12px 0}.live-coupon-main{gap:10px}.live-coupon-media{flex:0 0 80px;width:80px;height:80px}.live-coupon-actions{gap:4px}}
-    `;
+  `;
   const liveDateLabel = (value: string | Date | null | undefined) => value ? new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short" }).format(new Date(value)) : "일정 미정";
   const liveTimeLabel = (value: Date | string | null | undefined) => value ? new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(new Date(value)) : "";
   const liveStatusLabel = (status: string) => ({ active: "운영 중", paused: "일시 중지", draft: "초안", ended: "기간 만료", closed: "마감", pending: "확인 대기", approved: "수락 완료", visited: "방문 완료", no_show: "노쇼", cancelled: "취소", declined: "거절", open: "모집 중", selected: "선정 완료", rejected: "미선정", verified: "인증 완료", unverified: "인증 전", inactive: "미가입" } as Record<string, string>)[status] ?? status;
@@ -4115,18 +3874,20 @@ export default function Home() {
     const applications = liveTrialApplicationsQuery.data ?? [];
     const assets = liveAssetsQuery.data ?? [];
     const accountDetail = liveAccountDetailQuery.data;
-    const canWrite = canUseStoreOperations({ storePublicId: effectiveLiveStoreId, canWriteStore: liveStore?.canWriteStore });
-    const canManage = Boolean(effectiveLiveStoreId && liveStore?.canManageStore);
+    const canWrite = Boolean(liveStore?.canWriteStore);
+    const canManage = Boolean(liveStore?.canManageStore);
     const provinceOptions = [...new Set(adminRegions.map(region => region.province))].sort((a, b) => a.localeCompare(b, "ko"));
     const storeDistrictOptions = [...new Set(adminRegions.filter(region => region.province === liveStoreForm.province).map(region => region.district))].sort((a, b) => a.localeCompare(b, "ko"));
     const storeDongOptions = adminRegions.filter(region => region.province === liveStoreForm.province && region.district === liveStoreForm.district);
+    const couponDistrictOptions = [...new Set(adminRegions.filter(region => region.province === liveCouponRegion.province).map(region => region.district))].sort((a, b) => a.localeCompare(b, "ko"));
+    const couponDongOptions = adminRegions.filter(region => region.province === liveCouponRegion.province && region.district === liveCouponRegion.district);
     const sortedBookings = [...bookings].sort((a, b) => {
       const activeA = a.status === "pending" || a.status === "approved" ? 0 : 1;
       const activeB = b.status === "pending" || b.status === "approved" ? 0 : 1;
       return activeA - activeB || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
     const bookingDays = [...new Set(bookings.map(row => new Date(row.visitDate).toISOString().slice(0, 10)))].sort();
-    const pageTitle = ({ home: "오늘 운영", reservations: "방문 예약", coupons: "쿠폰 관리", pin: "쿠폰 사용·PIN", trials: "체험단", wallet: "정산·지갑", settings: "사업장·계정 설정", help: "FAQ · 문의" } as Record<LiveTabId, string>)[liveTab];
+    const pageTitle = ({ home: "오늘 운영", reservations: "방문 예약", coupons: "쿠폰 관리", pin: "쿠폰 사용·PIN", trials: "체험단", wallet: "정산·지갑", settings: "매장·사업자 설정", help: "FAQ · 문의" } as Record<LiveTabId, string>)[liveTab];
     const overlay = (title: string, onClose: () => void, content: React.ReactNode, footer?: React.ReactNode) => <div className="live-overlay" role="dialog" aria-modal="true" aria-label={title}><div className="live-overlay-head"><button className="live-close" type="button" aria-label="닫기" onClick={onClose}><ArrowLeft size={19} /></button><strong>{title}</strong><button className="live-close" type="button" aria-label="닫기" onClick={onClose}><X size={19} /></button></div><div className="live-overlay-body">{content}</div>{footer ? <div className="live-overlay-footer">{footer}</div> : null}</div>;
     const pageHeading = (title: string, description: string) => <div><h1 className="live-page-title">{title}</h1><p className="live-page-subtitle">{description}</p></div>;
     const card = (title: string, description?: React.ReactNode, children?: React.ReactNode) => <section className="live-card"><div className="live-card-head"><div><h2 className="live-card-title">{title}</h2>{description ? <div className="live-card-note">{description}</div> : null}</div></div>{children}</section>;
@@ -4135,13 +3896,11 @@ export default function Home() {
     if (liveAccountsQuery.isLoading) return null;
     if (liveAccountsQuery.isError) return <div className="live-frame"><style>{liveStyles}</style><div className="live-auth"><h1>계정 정보를 불러오지 못했어요</h1><p>{liveAccountsQuery.error.message}</p><button className="live-button primary full" type="button" onClick={() => void liveAccountsQuery.refetch()}>다시 시도</button></div></div>;
     if (!liveAccount) return null;
-    if (liveStoresQuery.isLoading || (liveStores.length === 0 && liveStoresQuery.isFetching)) return <div className="live-frame"><style>{liveStyles}</style><div className="live-auth"><div className="live-empty">사업장 정보를 확인하고 있어요.</div></div></div>;
-    if (liveStoresQuery.isError) return <div className="live-frame"><style>{liveStyles}</style><div className="live-auth"><h1>사업장 정보를 불러오지 못했어요</h1><p>{liveStoresQuery.error.message}</p><button className="live-button primary full" type="button" onClick={() => void liveStoresQuery.refetch()}>다시 시도</button></div></div>;
 
-    const renderBookingCard = (booking: typeof bookings[number], compact = false) => <article key={booking.publicId} className="live-card"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{booking.customerName} · {booking.people}명</strong><div className="live-item-meta">{liveDateLabel(booking.visitDate)} · {booking.visitTime}{booking.endTime ? `–${booking.endTime}` : ""} · {booking.service}</div></div><span className={`live-status ${booking.status}`}>{liveStatusLabel(booking.status)}</span></div>{booking.memo ? <p className="live-info">요청사항 · {booking.memo}</p> : null}<div className="live-row" style={{ marginTop: 12, flexWrap: "wrap" }}>{booking.contactAvailable && booking.phone ? <a className="live-button small" href={`tel:${booking.phone.replace(/[^+\d]/g, "")}`}><Phone size={14} /> 전화하기</a> : <span className="live-text-small">전화번호 비공개</span>}{booking.status !== "cancelled" && booking.status !== "declined" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => void openLiveBookingChat(booking.publicId, booking.customerName, `${liveDateLabel(booking.visitDate)} ${booking.visitTime}`)}><MessageCircle size={14} /> 1:1 채팅</button> : null}{!compact && booking.status === "pending" ? <><button className="live-button small primary" type="button" disabled={!canWrite} onClick={() => changeLiveBookingStatus(booking.publicId, "approved")}>예약 승인</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveBookingStatus(booking.publicId, "declined")}>거절</button></> : null}{!compact && booking.status === "approved" ? <><button className="live-button small primary" type="button" disabled={!canWrite} onClick={() => changeLiveBookingStatus(booking.publicId, "visited")}>방문 완료</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveBookingStatus(booking.publicId, "no_show")}>노쇼</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveBookingStatus(booking.publicId, "cancelled")}>취소</button></> : null}</div>{booking.contactAvailable ? <p className="live-consent" style={{ marginTop: 10 }}>연락처는 예약 방문·일정 조율 목적으로만 이용해 주세요. 별도 동의 등 적법한 근거 없이 광고·마케팅에 사용하지 마세요.</p> : null}</article>;
+    const renderBookingCard = (booking: typeof bookings[number], compact = false) => <article key={booking.publicId} className="live-card"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{booking.customerName} · {booking.people}명</strong><div className="live-item-meta">{liveDateLabel(booking.visitDate)} · {booking.visitTime}{booking.endTime ? `–${booking.endTime}` : ""} · {booking.service}</div></div><span className={`live-status ${booking.status}`}>{liveStatusLabel(booking.status)}</span></div>{booking.memo ? <p className="live-info">요청사항 · {booking.memo}</p> : null}<div className="live-row" style={{ marginTop: 12, flexWrap: "wrap" }}>{booking.contactAvailable && booking.phone ? <a className="live-button small" href={`tel:${booking.phone.replace(/[^+\d]/g, "")}`}><Phone size={14} /> 전화하기</a> : <span className="live-text-small">전화번호 비공개</span>}{booking.status !== "cancelled" && booking.status !== "declined" ? <button className="live-button small" type="button" onClick={() => void openLiveBookingChat(booking.publicId, booking.customerName, `${liveDateLabel(booking.visitDate)} ${booking.visitTime}`)}><MessageCircle size={14} /> 1:1 채팅</button> : null}{!compact && booking.status === "pending" ? <><button className="live-button small primary" type="button" onClick={() => changeLiveBookingStatus(booking.publicId, "approved")}>예약 승인</button><button className="live-button small" type="button" onClick={() => changeLiveBookingStatus(booking.publicId, "declined")}>거절</button></> : null}{!compact && booking.status === "approved" ? <><button className="live-button small primary" type="button" onClick={() => changeLiveBookingStatus(booking.publicId, "visited")}>방문 완료</button><button className="live-button small" type="button" onClick={() => changeLiveBookingStatus(booking.publicId, "no_show")}>노쇼</button><button className="live-button small" type="button" onClick={() => changeLiveBookingStatus(booking.publicId, "cancelled")}>취소</button></> : null}</div>{booking.contactAvailable ? <p className="live-consent" style={{ marginTop: 10 }}>연락처는 예약 방문·일정 조율 목적으로만 이용해 주세요. 별도 동의 등 적법한 근거 없이 광고·마케팅에 사용하지 마세요.</p> : null}</article>;
     const renderDashboard = () => {
       const summary = liveDashboardQuery.data;
-      if (!effectiveLiveStoreId) return <>{pageHeading("오늘 운영", "사업장 정보를 등록하기 전에도 화면과 목록을 둘러볼 수 있어요.")}{card("사업장 정보", "사업자 운영 기능을 사용하려면 먼저 사업장 정보를 작성해 주세요.", <button className="live-button primary full" type="button" onClick={() => setLiveTab("settings")}><Settings size={17} /> 설정에서 사업장 정보 입력</button>)}</>;
+      if (!effectiveLiveStoreId) return <>{pageHeading("오늘 운영", "사업자 계정을 만들었어요. 첫 매장을 등록해 업무를 시작해 보세요.")}{card("첫 매장 등록", "사업자 계정 생성에는 매장 정보나 PIN이 필요하지 않아요.", <button className="live-button primary full" type="button" onClick={() => openLiveStoreForm(null)}><Plus size={17} /> 매장 등록하기</button>)}</>;
       return <>{pageHeading("오늘 운영", liveStore ? `${liveStore.name}의 예약과 쿠폰 현황이에요.` : "매장을 등록해 업무를 시작해 보세요.")}
         {liveAccount?.verificationStatus !== "verified" ? <div className="live-info orange" style={{ marginBottom: 12 }}><ShieldCheck size={15} style={{ verticalAlign: "-3px", marginRight: 4 }} />사업자 인증이 완료되기 전에는 쿠폰·체험단을 소비자에게 공개할 수 없어요. 설정에서 등록증을 제출해 주세요.</div> : null}
         <div className="live-grid-2"><div className="live-stat"><div className="live-stat-label">운영 중 쿠폰</div><div className="live-stat-value orange">{summary?.coupons.active ?? 0}<span style={{ fontSize: 13 }}>개</span></div></div><div className="live-stat"><div className="live-stat-label">확인할 예약</div><div className="live-stat-value">{summary?.bookings.pending ?? 0}<span style={{ fontSize: 13 }}>건</span></div></div><div className="live-stat"><div className="live-stat-label">이번 달 사용</div><div className="live-stat-value">{summary?.couponUsesThisMonth ?? 0}<span style={{ fontSize: 13 }}>건</span></div></div><div className="live-stat"><div className="live-stat-label">대기 중 체험단</div><div className="live-stat-value">{summary?.pendingTrialApplications ?? 0}<span style={{ fontSize: 13 }}>명</span></div></div></div>
@@ -4149,154 +3908,21 @@ export default function Home() {
         {card("빠른 업무", undefined, <div className="live-grid-2"><button className="live-button" type="button" onClick={() => setLiveTab("coupons")}><TicketPercent size={16} /> 쿠폰 관리</button><button className="live-button" type="button" onClick={() => setLiveTab("pin")}><ShieldCheck size={16} /> PIN 사용 확인</button><button className="live-button" type="button" onClick={() => setLiveTab("trials")}><Users size={16} /> 체험단</button><button className="live-button" type="button" onClick={() => setLiveTab("settings")}><Settings size={16} /> 매장 설정</button></div>)}
       </>;
     };
-    const renderCouponsPage = () => {
-      const liveIssuedCoupons = coupons.filter((coupon) => coupon.couponType !== "trial");
-      const liveArchiveCount = coupons.length + campaigns.length;
-      return (
-      <>
-        {pageHeading("쿠폰 관리", "매장별 쿠폰을 만들고 발행 상태를 관리해요.")}
-        <div className="live-pills" role="tablist" aria-label="쿠폰 구분" style={{ marginBottom: 12 }}>
-          <button className={`live-pill ${liveCouponSection === "issued" ? "active" : ""}`} type="button" role="tab" aria-selected={liveCouponSection === "issued"} onClick={() => setLiveCouponSection("issued")}>발행 쿠폰</button>
-          <button className={`live-pill ${liveCouponSection === "storage" ? "active" : ""}`} type="button" role="tab" aria-selected={liveCouponSection === "storage"} onClick={() => setLiveCouponSection("storage")}>쿠폰 보관함 ({liveArchiveCount})</button>
-        </div>
-        <div className="live-row-between" style={{ marginBottom: 12 }}>
-          <span className="live-text-muted">{liveCouponSection === "issued" ? `${liveIssuedCoupons.length}개 쿠폰` : `보관 ${liveArchiveCount}개`}</span>
-          <button className="live-button primary" type="button" disabled={!canWrite} onClick={() => { setLiveCouponSection("issued"); setLiveError(""); setLiveCouponTargetError(""); const code = liveStore?.dongCode ?? ""; setLiveCouponTarget(adminRegions.some(region => region.code === code) ? createDongCouponTarget([code]) : emptyCouponRegionTarget()); setLiveCouponFormOpen(true); }}>
-            <Plus size={16} /> 쿠폰 만들기
-          </button>
-        </div>
-        {liveError ? <div className="live-alert" role="alert">{liveError}</div> : null}
-        {liveCouponSection === "issued" ? (
-          <>
-        {liveIssuedCoupons.length ? (
-          <div className="live-coupon-list">
-            {liveIssuedCoupons.map(coupon => {
-              const photo = assets.find(asset => coupon.mediaAssetPublicIds.includes(asset.publicId) && asset.url);
-              const storePhoto = assets.find(asset => asset.assetType === "store_photo" && asset.isPrimary && asset.url) ?? assets.find(asset => asset.assetType === "store_photo" && asset.url);
-              const isFairyFallback = !photo?.url && !storePhoto?.url;
-              const imageUrl = photo?.url || storePhoto?.url || "/expiry-fairy-silhouette.png";
-              const ddayLabel = couponDdayLabelKst(coupon.endsOn);
-              const benefitLabel = coupon.discountMode === "rate"
-                ? `${coupon.discountValue}% 할인`
-                : coupon.discountMode === "amount"
-                  ? `${formatMoney(coupon.discountValue)}원 할인`
-                  : coupon.serviceGift || "서비스 혜택";
-              const hasMonetaryPrice = coupon.discountMode !== "service" && coupon.originalPrice > 0;
-              const discountedPrice = getDiscountPrice(coupon);
-              const discountRate = coupon.discountMode === "rate" ? coupon.discountValue : coupon.discountMode === "amount" && coupon.originalPrice > 0 ? Math.round(coupon.discountValue / coupon.originalPrice * 100) : null;
-              return (
-                <article key={coupon.publicId} className="live-coupon-card">
-                  <div className="live-coupon-main">
-                    <div className="live-coupon-media">
-                      {imageUrl ? (
-                        <img
-                          src={imageUrl}
-                          alt={`${coupon.title} 쿠폰 대표 이미지`}
-                          style={isFairyFallback ? { objectFit: "contain" } : undefined}
-                          onError={event => {
-                            const image = event.currentTarget;
-                            if (storePhoto?.url && image.src !== storePhoto.url && image.dataset.storeFallbackApplied !== "true") {
-                              image.dataset.storeFallbackApplied = "true";
-                              image.src = storePhoto.url;
-                              return;
-                            }
-                            if (image.dataset.fairyFallbackApplied !== "true" && !image.src.endsWith("/expiry-fairy-silhouette.png")) {
-                              image.dataset.fairyFallbackApplied = "true";
-                              image.style.objectFit = "contain";
-                              image.src = "/expiry-fairy-silhouette.png";
-                              return;
-                            }
-                            image.hidden = true;
-                            const fallback = image.nextElementSibling;
-                            if (fallback instanceof HTMLElement) fallback.hidden = false;
-                          }}
-                        />
-                      ) : null}
-                      <div className="live-coupon-fallback" hidden={Boolean(imageUrl)} aria-hidden="true">
-                        <TicketPercent size={25} />
-                      </div>
-                    </div>
-                    <div className="live-coupon-copy">
-                      <div className="live-coupon-storeline"><span className="live-coupon-store-name" title={liveStore?.name ?? "매장 쿠폰"}>{liveStore?.name ?? "매장 쿠폰"}</span>{ddayLabel ? <span className="live-coupon-dday">{ddayLabel}</span> : null}</div>
-                      <div className="live-coupon-heading">
-                        <strong className="live-coupon-title">{coupon.title}</strong>
-                        <span className={`live-status ${coupon.status}`}>{liveStatusLabel(coupon.status)}</span>
-                      </div>
-                      {hasMonetaryPrice ? <div className="live-coupon-price"><del>{formatMoney(coupon.originalPrice)}원</del><strong>{discountedPrice === 0 ? "무료" : `${formatMoney(discountedPrice)}원`}</strong>{discountRate !== null ? <span>{discountRate}%</span> : null}</div> : <div className="live-coupon-benefit">{benefitLabel}</div>}
-                      <div className="live-coupon-meta">
-                        {liveDateLabel(coupon.startsOn)} ~ {liveDateLabel(coupon.endsOn)} · 목표 {formatMoney(coupon.quantity)}장 · 남은 수량 {formatMoney(coupon.remaining)}
-                      </div>
-                    </div>
-                  </div>
-                  {coupon.description ? <p className="live-coupon-description">{coupon.description}</p> : null}
-                  <div className="live-coupon-actions">
-                    {coupon.status === "active" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "paused")}><XCircle size={14} /> 발행 중지</button> : null}
-                    {coupon.status === "draft" || coupon.status === "paused" ? <button className="live-button small primary" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "active")}><Check size={14} /> 발행하기</button> : null}
-                    {coupon.status === "active" || coupon.status === "paused" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "ended")}>종료하기</button> : null}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : <div className="live-empty">아직 발행 쿠폰이 없어요. 첫 쿠폰을 만들어 보세요.</div>}
-        {!canWrite ? <p className="live-info">현재 계정은 쿠폰을 만들거나 상태를 바꿀 수 있는 권한이 없습니다.</p> : null}
-          </>
-        ) : (
-          <section className="live-card" aria-label="쿠폰 보관함">
-            <div className="live-row-between">
-              <div><h2 className="live-card-title">쿠폰 보관함</h2><p className="live-card-note">발행한 쿠폰과 체험단 모집이 자동으로 보관돼요.</p></div>
-              <span className="live-status active">{liveArchiveCount}개</span>
-            </div>
-            {liveArchiveCount ? (
-              <div className="live-list">
-                {coupons.map(coupon => <article key={`coupon-${coupon.publicId}`} className="live-list-item"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{coupon.title}</strong><div className="live-item-meta">{couponTypeDisplayName(coupon.couponType, coupon.discountMode)} · {liveDateLabel(coupon.startsOn)} ~ {liveDateLabel(coupon.endsOn)}</div></div><span className={`live-status ${coupon.status}`}>{liveStatusLabel(coupon.status)}</span></div><div className="live-item-meta">발행 {formatMoney(coupon.quantity)}장 · 잔여 {formatMoney(coupon.remaining)}장</div></article>)}
-                {campaigns.map(campaign => <article key={`trial-${campaign.publicId}`} className="live-list-item"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{campaign.title}</strong><div className="live-item-meta">체험단 모집 · 목표 {campaign.recruitmentGoal}명 · 신청 마감 {campaign.applicationEndsOn ? liveDateLabel(campaign.applicationEndsOn) : "미설정"}</div></div><span className={`live-status ${campaign.status}`}>{liveStatusLabel(campaign.status)}</span></div></article>)}
-              </div>
-            ) : <div className="live-empty">보관 중인 쿠폰이 없습니다.</div>}
-          </section>
-        )}
-      </>
-      );
-    };
+    const renderCouponsPage = () => <>{pageHeading("쿠폰 관리", "매장별 쿠폰을 만들고 발행 상태를 관리해요.")}<div className="live-row-between" style={{ marginBottom: 12 }}><span className="live-text-muted">{coupons.length}개 쿠폰</span><button className="live-button primary" type="button" disabled={!canWrite} onClick={() => { setLiveError(""); setLiveCouponFormOpen(true); }}><Plus size={16} /> 쿠폰 만들기</button></div>{liveError ? <div className="live-alert" role="alert">{liveError}</div> : null}{coupons.length ? <div className="live-list">{coupons.map(coupon => { const photo = assets.find(asset => coupon.mediaAssetPublicIds.includes(asset.publicId) && asset.url); return <article key={coupon.publicId} className="live-card"><div className="live-row" style={{ alignItems: "flex-start" }}>{photo?.url ? <img className="live-photo" src={photo.url} alt="쿠폰 대표 이미지" /> : null}<div className="live-grow"><div className="live-row-between"><strong className="live-item-title">{coupon.title}</strong><span className={`live-status ${coupon.status}`}>{liveStatusLabel(coupon.status)}</span></div><div className="live-item-meta">{coupon.discountMode === "rate" ? `${coupon.discountValue}% 할인` : coupon.discountMode === "amount" ? `${formatMoney(coupon.discountValue)}원 할인` : coupon.serviceGift || "서비스 혜택"} · 목표 {formatMoney(coupon.quantity)}장</div><div className="live-item-meta">{liveDateLabel(coupon.startsOn)} ~ {liveDateLabel(coupon.endsOn)} · 남은 수량 {formatMoney(coupon.remaining)}</div></div></div>{coupon.description ? <p className="live-item-meta" style={{ marginTop: 10 }}>{coupon.description}</p> : null}<div className="live-row" style={{ marginTop: 11 }}>{coupon.status === "active" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "paused")}><XCircle size={14} /> 발행 중지</button> : coupon.status === "draft" || coupon.status === "paused" ? <button className="live-button small primary" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "active")}><Check size={14} /> 발행하기</button> : null}{coupon.status === "active" || coupon.status === "paused" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "ended")}>종료하기</button> : null}</div></article>; })}</div> : <div className="live-empty">아직 쿠폰이 없어요. 첫 쿠폰을 만들어 보세요.</div>}{!canWrite ? <p className="live-info">현재 계정은 쿠폰을 만들거나 상태를 바꿀 수 있는 권한이 없습니다.</p> : null}</>;
     const renderReservationsPage = () => {
-      if (liveConversationPublicId) return <><div className="live-row-between" style={{ marginBottom: 12 }}><button className="live-button small" type="button" onClick={() => { setLiveConversationPublicId(null); setLiveChatDraft(""); }}><ArrowLeft size={15} /> 예약 목록</button><strong className="live-item-title">{liveConversationTitle}</strong></div><div className="live-chat-context" role="note"><CalendarDays size={15} /><span>예약 일시 · {liveConversationContext}</span></div><div className="live-card live-chat">{liveChatMessagesQuery.data?.messages?.length ? liveChatMessagesQuery.data.messages.map(message => <div key={message.publicId} className={`live-chat-row ${message.isMine ? "mine" : ""}`}><div className="live-chat-message">{message.body}</div><time className="live-chat-time">{liveTimeLabel(message.createdAt)}</time></div>) : <div className="live-empty">아직 대화가 없어요.</div>}{liveChatMessagesQuery.data?.active === false ? <div className="live-info">예약이 종료되어 새 메시지를 보낼 수 없습니다.</div> : null}</div><form className="live-row" style={{ marginTop: 10 }} onSubmit={sendLiveMessage}><input className="live-input" aria-label="메시지" value={liveChatDraft} onChange={event => setLiveChatDraft(event.target.value)} placeholder="메시지를 입력해 주세요" /><button className="live-button primary" type="submit" disabled={!liveChatDraft.trim() || liveChatMessagesQuery.data?.active === false}>전송</button></form></>;
+      if (liveConversationPublicId) return <><div className="live-row-between" style={{ marginBottom: 12 }}><button className="live-button small" type="button" onClick={() => { setLiveConversationPublicId(null); setLiveChatDraft(""); }}><ArrowLeft size={15} /> 예약 목록</button><strong className="live-item-title">{liveConversationTitle}</strong></div><div className="live-info" style={{ marginBottom: 12 }}><CalendarDays size={15} style={{ verticalAlign: "-3px", marginRight: 5 }} />예약 일시 · {liveConversationContext}</div><div className="live-card live-chat">{liveChatMessagesQuery.data?.messages?.length ? liveChatMessagesQuery.data.messages.map(message => <div key={message.publicId} className={`live-chat-message ${message.isMine ? "mine" : ""}`}>{message.body}<div className="live-text-small" style={{ color: message.isMine ? "rgba(255,255,255,.8)" : undefined, marginTop: 5 }}>{liveTimeLabel(message.createdAt)}</div></div>) : <div className="live-empty">아직 대화가 없어요.</div>}{liveChatMessagesQuery.data?.active === false ? <div className="live-info">예약이 종료되어 새 메시지를 보낼 수 없습니다.</div> : null}</div><form className="live-row" style={{ marginTop: 10 }} onSubmit={sendLiveMessage}><input className="live-input" aria-label="메시지" value={liveChatDraft} onChange={event => setLiveChatDraft(event.target.value)} placeholder="메시지를 입력해 주세요" /><button className="live-button primary" type="submit" disabled={!liveChatDraft.trim() || liveChatMessagesQuery.data?.active === false}>전송</button></form></>;
       const visible = bookings.filter(row => liveBookingDateFilter === "all" || new Date(row.visitDate).toISOString().slice(0, 10) === liveBookingDateFilter).sort((a, b) => new Date(a.visitDate).getTime() - new Date(b.visitDate).getTime() || a.visitTime.localeCompare(b.visitTime));
       return <>{pageHeading("방문 예약", "접수 시각 순으로 확인하고 예약 상태를 바로 처리해요.")}<div className="live-pills" style={{ marginBottom: 14, flexWrap: "nowrap", overflowX: "auto", paddingBottom: 4 }}><button className={`live-pill ${liveBookingDateFilter === "all" ? "active" : ""}`} type="button" onClick={() => setLiveBookingDateFilter("all")}>전체</button>{bookingDays.map(day => <button key={day} className={`live-pill ${liveBookingDateFilter === day ? "active" : ""}`} type="button" onClick={() => setLiveBookingDateFilter(day)}>{liveDateLabel(day)}</button>)}</div>{visible.length ? <div className="live-list">{visible.map(booking => renderBookingCard(booking))}</div> : <div className="live-empty">선택한 날짜에 예약이 없어요.</div>}</>;
     };
-    const renderPinPage = () => <>
-      {pageHeading("매장 쿠폰 PIN 설정", "소비자는 보유 쿠폰 화면에서 매장 PIN을 입력해 사용을 요청합니다.")}
-      {!effectiveLiveStoreId ? <div className="live-info orange">사업장 정보를 등록하면 매장 쿠폰 PIN을 설정할 수 있어요.</div> : !canManage ? <div className="live-alert">매장 관리자 권한이 있어야 PIN을 설정할 수 있어요.</div> : <section className="live-card">
-        <div className="live-row-between"><div><h2 className="live-card-title">매장 확인 번호 (PIN)</h2><p className="live-card-note">소비자가 쿠폰 화면에 입력한 PIN은 서버에서 검증됩니다. 이 화면에서는 PIN 설정과 변경만 할 수 있습니다.</p></div><span className={`live-status ${livePinStatusQuery.data?.isSet ? "active" : "pending"}`}>{livePinStatusQuery.data?.isSet ? "설정됨" : "미설정"}</span></div>
-        <form onSubmit={saveLivePin}><div className="live-form-grid">
-          <label className="live-field"><span className="live-label">새 PIN (4~6자리)</span><input className="live-input" inputMode="numeric" type="password" autoComplete="new-password" maxLength={6} value={livePinDraft} onChange={event => setLivePinDraft(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
-          <label className="live-field"><span className="live-label">새 PIN 확인</span><input className="live-input" inputMode="numeric" type="password" autoComplete="new-password" maxLength={6} value={livePinConfirmDraft} onChange={event => setLivePinConfirmDraft(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
-        </div><button className="live-button primary full" style={{ marginTop: 12 }} type="submit" disabled={livePinDraft.length < 4 || livePinDraft.length > 6 || couponPinMutation.isPending}>{livePinStatusQuery.data?.isSet ? "PIN 변경하기" : "PIN 설정하기"}</button></form>
-      </section>}
-    </>;
-    const renderTrialsPage = () => <>{pageHeading("체험단", "모집 조건을 정하고 신청자 심사와 방문 연락을 관리해요.")}{renderLiveTrialCoupons()}<div className="live-row-between" style={{ marginBottom: 12 }}><span className="live-text-muted">모집 {campaigns.length}개 · 대기 지원서 {applications.filter(row => row.status === "pending").length}건</span><button className="live-button primary" type="button" disabled={!canWrite} onClick={() => { setLiveError(""); setLiveTrialFormOpen(true); }}><Plus size={16} /> 모집 만들기</button></div>{campaigns.length ? <div className="live-list">{campaigns.map(campaign => <article key={campaign.publicId} className="live-card"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{campaign.title}</strong><div className="live-item-meta">목표 {campaign.recruitmentGoal}명 · 마감 {campaign.applicationEndsOn ? liveDateLabel(campaign.applicationEndsOn) : "미설정"}</div></div><span className={`live-status ${campaign.status}`}>{liveStatusLabel(campaign.status)}</span></div><div className="live-row" style={{ marginTop: 10 }}><button className={`live-button small ${campaign.status === "open" ? "" : "primary"}`} type="button" disabled={!canWrite || campaign.status === "closed"} onClick={() => changeLiveTrialStatus(campaign.publicId, campaign.status === "open" ? "paused" : "open")}>{campaign.status === "open" ? "모집 일시중지" : "모집 시작"}</button>{campaign.status !== "closed" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveTrialStatus(campaign.publicId, "closed")}>모집 종료</button> : null}</div></article>)}</div> : <div className="live-empty">아직 체험단 모집이 없어요.</div>}{card("신청한 지원자 목록", undefined, applications.length ? <div className="live-list">{applications.map(application => <article key={application.publicId} className="live-list-item"><div className="live-row-between"><strong className="live-item-title">{application.nickname}</strong><span className={`live-status ${application.status}`}>{liveStatusLabel(application.status)}</span></div><div className="live-item-meta">희망 방문 · {liveDateLabel(application.preferredDate)} {application.preferredTime ?? ""}{application.preferredEndTime ? `–${application.preferredEndTime}` : ""}</div>{application.motivation ? <p className="live-item-meta">{application.motivation}</p> : null}<div className="live-pills" style={{ marginTop: 8 }}>{application.reviewChannels.map(channel => <span key={channel} className="live-pill">{channel}</span>)}</div>{application.contactAvailable && application.phone ? <div className="live-grid-2" style={{ marginTop: 10 }}><a className="live-button" href={`tel:${application.phone.replace(/[^+\d]/g, "")}`}><Phone size={14} /> 전화하기</a><button className="live-button primary" type="button" onClick={() => void openLiveTrialChat(application.publicId, application.nickname, `${liveDateLabel(application.preferredDate)} ${application.preferredTime ?? ""}`)}><MessageCircle size={14} /> 1:1 채팅</button></div> : application.status === "selected" ? <p className="live-text-small" style={{ marginTop: 9 }}>예약 연락 동의가 확인되지 않아 전화번호를 제공하지 않습니다.</p> : null}{application.status === "pending" ? <div className="live-row" style={{ marginTop: 10 }}><button className="live-button primary small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "selected")}>선정</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "rejected")}>거절</button></div> : application.status === "selected" ? <div className="live-row" style={{ marginTop: 10 }}><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "visited")}>방문 완료</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "closed")}>선정 취소</button></div> : null}<p className="live-consent" style={{ marginTop: 9 }}>전화번호는 방문 일정 조율에만 이용해 주세요. 별도 동의 등 적법한 근거 없이 광고·마케팅에 이용하지 마세요.</p></article>)}</div> : <div className="live-empty">아직 지원자가 없어요.</div>)}</>;
-    const renderWalletPage = () => {
-      const walletStorePublicId = previewBridgeEnabled ? previewBridgeStorePublicId : effectiveLiveStoreId;
-      return walletStorePublicId ? <SettlementWalletPanel
-        storePublicId={walletStorePublicId}
-        canManagePayments={liveAccount?.role === "owner" || liveAccount?.role === "admin"}
-        previewMode={previewBridgeEnabled}
-        partnerSettlement={previewPartnerSettlementQuery.data ?? null}
-        partnerSettlementLoading={previewPartnerSettlementQuery.isPending}
-        partnerSettlementError={previewPartnerSettlementQuery.isError ? previewPartnerSettlementQuery.error.message : undefined}
-        benefitSummary={previewBenefitSummaryQuery.data ?? null}
-        benefitSummaryLoading={previewBenefitSummaryQuery.isPending}
-        benefitSummaryError={previewBenefitSummaryQuery.isError}
-      /> : <>{pageHeading("정산·지갑", "사업장 정보를 등록한 뒤 정산 기능을 이용할 수 있어요.")}<div className="live-empty">사업장 등록 전에는 정산·지갑 기능이 잠겨 있습니다. 다른 화면과 목록은 둘러볼 수 있어요.</div></>;
-    };
-    const renderSettingsPage = () => <>{pageHeading("사업장·계정 설정", "사업장 정보와 계정 권한을 관리해요.")}{liveError ? <div className="live-alert" role="alert">{liveError}</div> : null}
-      {liveStores.length > 0 ? card("사업장 전환", "헤더 메뉴 대신 이 화면에서 접근 가능한 매장을 선택해요.", <><div className="live-list">{liveStores.map(store => <div key={store.publicId} className="live-row-between live-list-item"><div className="live-grow"><strong className="live-item-title">{store.name}</strong><div className="live-item-meta">{store.category} · {store.businessType} · {store.province} {store.district} {store.dong}</div></div><button className={`live-button small ${store.publicId === effectiveLiveStoreId ? "primary" : ""}`} type="button" onClick={() => { setLiveStorePublicId(store.publicId); setLiveConversationPublicId(null); }}> {store.publicId === effectiveLiveStoreId ? "선택됨" : "전환"}</button></div>)}</div><button className="live-button full" style={{ marginTop: 12 }} type="button" onClick={() => openLiveStoreForm(null)}><Plus size={16} /> 추가 매장 등록</button></>) : null}
-      {liveStore ? <>{card("사업장 정보", `${liveStore.province} ${liveStore.district} ${liveStore.dong} · 검색 반경 ${liveStore.searchRadiusKm}km`, <><div className="live-row-between"><div><strong className="live-item-title">{liveStore.name}</strong><div className="live-item-meta">{liveStore.roadAddress}{liveStore.detailAddress ? ` ${liveStore.detailAddress}` : ""}</div></div><span className={`live-status ${liveStore.isActive ? "active" : "closed"}`}>{liveStore.isActive ? "사용 중" : "비활성"}</span></div><div className="live-row" style={{ marginTop: 12 }}><button className="live-button small" type="button" disabled={!canManage} onClick={() => openLiveStoreForm(liveStore)}>사업장 정보 수정</button><button className="live-button small" type="button" onClick={() => setLiveTab("pin")}>매장 쿠폰 PIN 설정</button>{liveStore.naverMapUrl ? <a className="live-button small" href={liveStore.naverMapUrl} target="_blank" rel="noreferrer">네이버 지도</a> : null}</div></>)}
-      {liveStore ? <PartnerApplicationSettings accountKey={effectiveLiveAccountId ?? "merchant-demo-account"} variant="live" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} onApprovedCodeChange={setPreviewPartnerCode} /> : null}
-      {liveStore ? <MerchantCreditRefundRequest variant="live" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} /> : null}
-      {liveStore ? <MerchantSupportRequest variant="live" preview={previewBridgeEnabled && previewCentralMockOrigin ? { origin: previewCentralMockOrigin, storeId: previewBridgeStorePublicId, request: requestPreviewCentralApi } : undefined} /> : null}
+    const renderPinPage = () => <>{pageHeading("쿠폰 사용·PIN", "매장 확인 PIN을 설정하고 고객의 쿠폰 사용을 확인해요.")}{!canManage ? <div className="live-alert">매장 관리자 권한이 있어야 PIN을 설정할 수 있어요.</div> : <section className="live-card"><div className="live-row-between"><div><h2 className="live-card-title">매장 확인 번호 (PIN)</h2><p className="live-card-note">PIN은 다시 조회할 수 없고 안전한 해시로만 저장돼요.</p></div><span className={`live-status ${livePinStatusQuery.data?.isSet ? "active" : "pending"}`}>{livePinStatusQuery.data?.isSet ? "설정됨" : "미설정"}</span></div><form onSubmit={saveLivePin}><div className="live-form-grid"><label className="live-field"><span className="live-label">새 PIN (4~6자리)</span><input className="live-input" inputMode="numeric" type="password" autoComplete="new-password" maxLength={6} value={livePinDraft} onChange={event => setLivePinDraft(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label><label className="live-field"><span className="live-label">새 PIN 확인</span><input className="live-input" inputMode="numeric" type="password" autoComplete="new-password" maxLength={6} value={livePinConfirmDraft} onChange={event => setLivePinConfirmDraft(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label></div><button className="live-button primary full" style={{ marginTop: 12 }} type="submit" disabled={livePinDraft.length < 4 || livePinDraft.length > 6 || couponPinMutation.isPending}>{livePinStatusQuery.data?.isSet ? "PIN 변경하기" : "PIN 설정하기"}</button></form></section>}{card("사용 가능한 쿠폰", "사용 완료는 서버에서 한 번만 반영되고, 재고와 이력도 함께 갱신돼요.", claims.length ? <form onSubmit={redeemLiveClaim}><label className="live-field"><span className="live-label">사용할 쿠폰 선택</span><select className="live-select" value={liveClaimPublicId} onChange={event => setLiveClaimPublicId(event.target.value)}><option value="">쿠폰을 선택해 주세요</option>{claims.map(claim => <option key={claim.publicId} value={claim.publicId}>{claim.couponTitle} · {claim.publicId.slice(0, 8)} · {liveDateLabel(claim.claimedAt)}</option>)}</select></label><p className="live-info">쿠폰 보유자 개인정보는 이 화면에 노출하지 않습니다. 실제 소비자앱과 같은 인증 체계가 연결된 뒤 claim 목록이 채워집니다.</p><button className="live-button primary full" type="submit" style={{ marginTop: 10 }} disabled={!canWrite || !liveClaimPublicId || !livePinStatusQuery.data?.isSet}>PIN 확인 후 사용 완료</button></form> : <div className="live-empty">아직 사용 가능한 쿠폰이 없어요.</div>) }{card("최근 사용 내역", undefined, redemptions.length ? <div className="live-list">{redemptions.slice(0, 12).map(row => <div key={row.publicId} className="live-list-item"><div className="live-row-between"><strong className="live-item-title">{row.couponTitle}</strong><span className="live-text-small">{liveDateLabel(row.redeemedAt)} {liveTimeLabel(row.redeemedAt)}</span></div><div className="live-item-meta">혜택 {formatMoney(row.benefitAmount)}원</div></div>)}</div> : <div className="live-empty">아직 기록된 사용 내역이 없어요.</div>)}</>;
+    const renderTrialsPage = () => <>{pageHeading("체험단", "모집 조건을 정하고 신청자 심사와 방문 연락을 관리해요.")}<div className="live-row-between" style={{ marginBottom: 12 }}><span className="live-text-muted">모집 {campaigns.length}개 · 대기 지원서 {applications.filter(row => row.status === "pending").length}건</span><button className="live-button primary" type="button" disabled={!canWrite} onClick={() => { setLiveError(""); setLiveTrialFormOpen(true); }}><Plus size={16} /> 모집 만들기</button></div>{campaigns.length ? <div className="live-list">{campaigns.map(campaign => <article key={campaign.publicId} className="live-card"><div className="live-row-between"><div className="live-grow"><strong className="live-item-title">{campaign.title}</strong><div className="live-item-meta">목표 {campaign.recruitmentGoal}명 · 마감 {campaign.applicationEndsOn ? liveDateLabel(campaign.applicationEndsOn) : "미설정"}</div></div><span className={`live-status ${campaign.status}`}>{liveStatusLabel(campaign.status)}</span></div><div className="live-row" style={{ marginTop: 10 }}><button className={`live-button small ${campaign.status === "open" ? "" : "primary"}`} type="button" disabled={!canWrite || campaign.status === "closed"} onClick={() => changeLiveTrialStatus(campaign.publicId, campaign.status === "open" ? "paused" : "open")}>{campaign.status === "open" ? "모집 일시중지" : "모집 시작"}</button>{campaign.status !== "closed" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveTrialStatus(campaign.publicId, "closed")}>모집 종료</button> : null}</div></article>)}</div> : <div className="live-empty">아직 체험단 모집이 없어요.</div>}{card("신청한 지원자 목록", undefined, applications.length ? <div className="live-list">{applications.map(application => <article key={application.publicId} className="live-list-item"><div className="live-row-between"><strong className="live-item-title">{application.nickname}</strong><span className={`live-status ${application.status}`}>{liveStatusLabel(application.status)}</span></div><div className="live-item-meta">희망 방문 · {liveDateLabel(application.preferredDate)} {application.preferredTime ?? ""}{application.preferredEndTime ? `–${application.preferredEndTime}` : ""}</div>{application.motivation ? <p className="live-item-meta">{application.motivation}</p> : null}<div className="live-pills" style={{ marginTop: 8 }}>{application.reviewChannels.map(channel => <span key={channel} className="live-pill">{channel}</span>)}</div>{application.contactAvailable && application.phone ? <div className="live-grid-2" style={{ marginTop: 10 }}><a className="live-button" href={`tel:${application.phone.replace(/[^+\d]/g, "")}`}><Phone size={14} /> 전화하기</a><button className="live-button primary" type="button" onClick={() => void openLiveTrialChat(application.publicId, application.nickname, `${liveDateLabel(application.preferredDate)} ${application.preferredTime ?? ""}`)}><MessageCircle size={14} /> 1:1 채팅</button></div> : application.status === "selected" ? <p className="live-text-small" style={{ marginTop: 9 }}>예약 연락 동의가 확인되지 않아 전화번호를 제공하지 않습니다.</p> : null}{application.status === "pending" ? <div className="live-row" style={{ marginTop: 10 }}><button className="live-button primary small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "selected")}>선정</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "rejected")}>거절</button></div> : application.status === "selected" ? <div className="live-row" style={{ marginTop: 10 }}><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "visited")}>방문 완료</button><button className="live-button small" type="button" disabled={!canWrite} onClick={() => reviewLiveTrial(application.publicId, "closed")}>선정 취소</button></div> : null}<p className="live-consent" style={{ marginTop: 9 }}>전화번호는 방문 일정 조율에만 이용해 주세요. 별도 동의 등 적법한 근거 없이 광고·마케팅에 이용하지 마세요.</p></article>)}</div> : <div className="live-empty">아직 지원자가 없어요.</div>)}</>;
+    const renderWalletPage = () => <>{pageHeading("정산 · 지갑", "결제와 정산 기능은 안전하게 미연동 상태로 유지돼요.")}<section className="live-card"><div className="live-row"><div className="live-brand-mark"><Wallet size={19} /></div><div><h2 className="live-card-title">결제 연동 전</h2><p className="live-card-note">PG사·다날 연결 전이라 실제 잔액·충전·환불·송금은 제공하지 않아요.</p></div></div><div className="live-info orange">카드 번호, 계좌 번호 또는 인증 정보를 입력하지 마세요. 현재는 결제 성공이나 잔액 증가를 표시하지 않습니다.</div></section>{card("매장 정산 정보", undefined, <div className="live-empty">실결제 연동이 완료되면 정산 내역을 이곳에서 확인할 수 있어요.</div>)}{card("파트너 수당", undefined, <div className="live-empty">수당·구독 과금은 결제 계약 및 정산 정책 확정 후 연결할 수 있어요.</div>)}</>;
+    const renderSettingsPage = () => <>{pageHeading("매장·사업자 설정", "사업자 정보와 여러 매장의 권한을 관리해요.")}{liveError ? <div className="live-alert" role="alert">{liveError}</div> : null}
+      {card("매장 전환", "헤더 메뉴 대신 이 화면에서 접근 가능한 매장을 선택해요.", <><div className="live-list">{liveStores.map(store => <div key={store.publicId} className="live-row-between live-list-item"><div className="live-grow"><strong className="live-item-title">{store.name}</strong><div className="live-item-meta">{store.category} · {store.businessType} · {store.province} {store.district} {store.dong}</div></div><button className={`live-button small ${store.publicId === effectiveLiveStoreId ? "primary" : ""}`} type="button" onClick={() => { setLiveStorePublicId(store.publicId); setLiveConversationPublicId(null); }}> {store.publicId === effectiveLiveStoreId ? "선택됨" : "전환"}</button></div>)}</div><button className="live-button full" style={{ marginTop: 12 }} type="button" onClick={() => openLiveStoreForm(null)}><Plus size={16} /> 새 매장 등록</button></>)}
+      {liveStore ? <>{card("현재 매장 정보", `${liveStore.province} ${liveStore.district} ${liveStore.dong} · 검색 반경 ${liveStore.searchRadiusKm}km`, <><div className="live-row-between"><div><strong className="live-item-title">{liveStore.name}</strong><div className="live-item-meta">{liveStore.roadAddress}{liveStore.detailAddress ? ` ${liveStore.detailAddress}` : ""}</div></div><span className={`live-status ${liveStore.isActive ? "active" : "closed"}`}>{liveStore.isActive ? "사용 중" : "비활성"}</span></div><div className="live-row" style={{ marginTop: 12 }}><button className="live-button small" type="button" disabled={!canManage} onClick={() => openLiveStoreForm(liveStore)}>매장 정보 수정</button><button className="live-button small" type="button" onClick={() => setLiveTab("pin")}>PIN 설정</button>{liveStore.naverMapUrl ? <a className="live-button small" href={liveStore.naverMapUrl} target="_blank" rel="noreferrer">네이버 지도</a> : null}</div></>)}
       {card("사업자 인증", <>{liveAccount?.businessName} · {liveStatusLabel(liveAccount?.verificationStatus ?? "unverified")}</>, <><p className="live-item-meta">사업자등록번호 {liveStore.businessRegistrationNumber || "미등록"}</p><p className="live-item-meta">인증 상태는 서버에서 관리합니다. 등록증은 비공개 저장소로 업로드돼요.</p><div className="live-row" style={{ marginTop: 10 }}><label className="live-button small" style={{ cursor: "pointer" }}><ImagePlus size={14} /> 등록증 업로드<input type="file" accept="application/pdf,image/jpeg,image/png" style={{ display: "none" }} onChange={event => setLiveStoreCertificate(event.target.files?.[0] ?? null)} /></label><span className="live-text-small">{liveStoreCertificate?.name ?? (assets.find(asset => asset.assetType === "business_certificate")?.originalName ?? "파일 미등록")}</span></div><button className="live-button primary full" style={{ marginTop: 10 }} type="button" disabled={!canManage || liveAccount?.verificationStatus === "pending" || liveAccount?.verificationStatus === "verified" || !assets.some(asset => asset.assetType === "business_certificate") && !liveStoreCertificate} onClick={() => { if (!effectiveLiveAccountId || !effectiveLiveStoreId) return; void executeLive(() => submitVerificationMutation.mutateAsync({ accountPublicId: effectiveLiveAccountId, storePublicId: effectiveLiveStoreId }), "사업자 인증을 요청했어요."); }}>사업자 인증 요청</button>{liveAccount?.verificationStatus === "pending" ? <p className="live-info orange">서버 관리자 검토를 기다리고 있어요. 자동 승인되지 않습니다.</p> : null}</>)}
-      {card("매장 사진", "사진은 관리형 저장소에 올리고 파일 메타데이터만 서비스 DB에 보관해요.", <><div className="live-pills">{assets.filter(asset => asset.assetType === "store_photo").map(asset => <div key={asset.publicId} style={{ textAlign: "center" }}>{asset.url ? <img className="live-photo" src={asset.url} alt={asset.originalName} /> : null}<div className="live-text-small">{asset.isPrimary ? "대표" : "사진"}</div>{!asset.isPrimary ? <button className="live-button small" type="button" disabled={!canManage} onClick={() => void executeLive(() => assetPrimaryMutation.mutateAsync({ storePublicId: effectiveLiveStoreId!, assetPublicId: asset.publicId }), "대표 이미지를 바꿨어요.")}>대표 지정</button> : null}<button className="live-button small danger" type="button" disabled={!canManage} onClick={() => void executeLive(() => assetRemoveMutation.mutateAsync({ storePublicId: effectiveLiveStoreId!, assetPublicId: asset.publicId }), "사진을 목록에서 숨겼어요.")}>숨기기</button></div>)}</div><label className="live-button full" aria-disabled={!canWrite} style={{ marginTop: 12, cursor: canWrite ? "pointer" : "not-allowed", opacity: canWrite ? 1 : 0.55 }}><ImagePlus size={15} /> 사진 추가<input type="file" disabled={!canWrite} accept="image/jpeg,image/png,image/webp" multiple style={{ display: "none" }} onChange={event => { const files = [...(event.target.files ?? [])]; setLiveStorePhotos(files); if (files.length) void (async () => { try { for (let index = 0; index < files.length; index += 1) await uploadLiveFile(effectiveLiveStoreId!, files[index], "store_photo", assets.filter(asset => asset.assetType === "store_photo").length === 0 && index === 0); await queryClient.invalidateQueries(); notifyLive("매장 사진을 올렸어요."); } catch (error) { setLiveError(error instanceof Error ? error.message : "사진을 올리지 못했어요."); } finally { setLiveStorePhotos([]); } })(); }} /></label></>)}
-      </> : <div className="live-card"><div className="live-empty">사업장 정보가 등록되어 있지 않아요. 작성하지 않아도 앱 화면과 목록은 둘러볼 수 있습니다.</div><button className="live-button primary full" style={{ marginTop: 10 }} type="button" onClick={() => openLiveStoreForm(null)}>사업장 정보 입력</button></div>}
+      {card("매장 사진", "사진은 관리형 저장소에 올리고 파일 메타데이터만 서비스 DB에 보관해요.", <><div className="live-pills">{assets.filter(asset => asset.assetType === "store_photo").map(asset => <div key={asset.publicId} style={{ textAlign: "center" }}>{asset.url ? <img className="live-photo" src={asset.url} alt={asset.originalName} /> : null}<div className="live-text-small">{asset.isPrimary ? "대표" : "사진"}</div>{!asset.isPrimary ? <button className="live-button small" type="button" disabled={!canManage} onClick={() => void executeLive(() => assetPrimaryMutation.mutateAsync({ storePublicId: effectiveLiveStoreId!, assetPublicId: asset.publicId }), "대표 이미지를 바꿨어요.")}>대표 지정</button> : null}<button className="live-button small danger" type="button" disabled={!canManage} onClick={() => void executeLive(() => assetRemoveMutation.mutateAsync({ storePublicId: effectiveLiveStoreId!, assetPublicId: asset.publicId }), "사진을 목록에서 숨겼어요.")}>숨기기</button></div>)}</div><label className="live-button full" style={{ marginTop: 12, cursor: "pointer" }}><ImagePlus size={15} /> 사진 추가<input type="file" accept="image/jpeg,image/png,image/webp" multiple style={{ display: "none" }} onChange={event => { const files = [...(event.target.files ?? [])]; setLiveStorePhotos(files); if (files.length) void (async () => { try { for (let index = 0; index < files.length; index += 1) await uploadLiveFile(effectiveLiveStoreId!, files[index], "store_photo", assets.filter(asset => asset.assetType === "store_photo").length === 0 && index === 0); await queryClient.invalidateQueries(); notifyLive("매장 사진을 올렸어요."); } catch (error) { setLiveError(error instanceof Error ? error.message : "사진을 올리지 못했어요."); } finally { setLiveStorePhotos([]); } })(); }} /></label></>)}
+      </> : <div className="live-card"><div className="live-empty">등록된 매장이 없어요.</div><button className="live-button primary full" style={{ marginTop: 10 }} type="button" onClick={() => openLiveStoreForm(null)}>매장 등록하기</button></div>}
       {liveAccount && (liveAccount.role === "owner" || liveAccount.role === "admin") ? <>{card("사업자 정보", "계정 정보는 매장별 정보와 분리해 관리해요.", <form onSubmit={saveLiveAccountDetails}><label className="live-field"><span className="live-label">사업자 계정명</span><input className="live-input" value={liveAccountEditForm.businessName} onChange={event => setLiveAccountEditForm(current => ({ ...current, businessName: event.target.value }))} /></label><label className="live-field"><span className="live-label">대표자명</span><input className="live-input" value={liveAccountEditForm.representativeName} onChange={event => setLiveAccountEditForm(current => ({ ...current, representativeName: event.target.value }))} /></label><label className="live-field"><span className="live-label">휴대폰</span><input className="live-input" value={liveAccountEditForm.phone} onChange={event => setLiveAccountEditForm(current => ({ ...current, phone: event.target.value }))} /></label><button className="live-button full" type="submit">사업자 정보 저장</button></form>)}{card("사업자 구성원", undefined, <><div className="live-list">{liveAccountMembersQuery.data?.map(member => <div key={member.userId} className="live-row-between live-list-item"><span className="live-item-title">{member.name || member.email || `사용자 ${member.userId}`} <span className="live-text-small">· {member.role}</span></span>{member.role !== "owner" ? <button className="live-button small danger" type="button" onClick={() => void executeLive(() => accountMemberRemoveMutation.mutateAsync({ accountPublicId: effectiveLiveAccountId!, memberUserId: member.userId }), "사업자 권한을 해제했어요.")}>해제</button> : null}</div>)}</div><div className="live-form-grid" style={{ marginTop: 12 }}><label className="live-field"><span className="live-label">이미 가입된 사용자 ID</span><input className="live-input" inputMode="numeric" value={liveMemberUserId} onChange={event => setLiveMemberUserId(event.target.value.replace(/\D/g, ""))} /></label><label className="live-field"><span className="live-label">역할</span><select className="live-select" value={liveMemberRole} onChange={event => setLiveMemberRole(event.target.value as "admin" | "operator" | "viewer")}><option value="operator">운영자</option><option value="viewer">조회자</option><option value="admin">관리자</option></select></label></div><button className="live-button full" style={{ marginTop: 8 }} type="button" onClick={addLiveAccountMember}>사업자 구성원 추가</button><p className="live-text-small" style={{ marginTop: 8 }}>현재 API는 이미 등록된 사용자 ID만 추가할 수 있어요. 초대 이메일 발송은 연결되어 있지 않습니다.</p></>)}</> : null}
       {card("도움말·보안", undefined, <><div className="live-row-between"><span className="live-item-title">내 접근 권한</span><span className="live-status active">{liveAccount?.role ?? "viewer"} · {liveStore?.storeRole ?? "매장 미선택"}</span></div><div className="live-info">휴대폰·사업자등록번호는 서버에서 암호화하고, 매장 권한에 따라 필요한 정보만 표시해요.</div><button className="live-button full" style={{ marginTop: 10 }} type="button" onClick={() => setLiveTab("help")}>FAQ · 문의</button><button className="live-button full" style={{ marginTop: 8 }} type="button" onClick={() => void auth.logout()}>로그아웃</button></>)}
     </>;
@@ -4304,7 +3930,7 @@ export default function Home() {
       const faqItems = [
         ["예치금은 어떻게 충전하나요?", "PG사·다날 결제는 아직 연결되지 않아 실제 충전은 제공하지 않습니다."],
         ["매장 PIN을 변경하려면 어떻게 하나요?", "설정된 PIN은 조회되지 않으며, 쿠폰 사용·PIN 화면에서 새 번호를 다시 저장할 수 있습니다."],
-        ["사업장 정보를 변경하고 싶어요", "설정의 사업장 정보에서 주소를 수정하고 저장해 주세요."],
+        ["매장 주소를 변경하고 싶어요", "설정의 현재 매장 정보에서 주소를 수정하고 저장해 주세요."],
         ["쿠폰을 일시 중지하려면 어떻게 하나요?", "쿠폰 관리에서 운영 중 쿠폰의 발행 중지 버튼을 누르면 서버 상태가 변경됩니다."],
       ];
       const tickets = liveSupportQuery.data ?? [];
@@ -4343,57 +3969,31 @@ export default function Home() {
         </section>
       </>;
     };
-    const renderLiveTrialCoupons = () => {
-      const trialCoupons = coupons.filter((coupon) => coupon.couponType === "trial");
-      if (!trialCoupons.length) return null;
-      return (
-        <section className="live-card" aria-label="체험단 쿠폰">
-          <div className="live-row-between" style={{ marginBottom: 10 }}>
-            <div><h2 className="live-card-title">체험단 쿠폰</h2><p className="live-card-note">발행된 체험단 쿠폰을 확인하고 상태를 관리해요.</p></div>
-            <span className="live-status active">{trialCoupons.length}개</span>
-          </div>
-          <div className="live-list">
-            {trialCoupons.map(coupon => <article key={coupon.publicId} className="live-list-item">
-              <div className="live-row-between"><strong className="live-item-title">{coupon.title}</strong><span className={`live-status ${coupon.status}`}>{liveStatusLabel(coupon.status)}</span></div>
-              <div className="live-item-meta">{coupon.serviceGift || "체험단 혜택"} · 모집 {formatMoney(coupon.quantity)}명 · {liveDateLabel(coupon.startsOn)} ~ {liveDateLabel(coupon.endsOn)}</div>
-              <div className="live-row" style={{ marginTop: 8, flexWrap: "wrap" }}>
-                {coupon.status === "active" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "paused")}>발행 중지</button> : null}
-                {coupon.status === "draft" || coupon.status === "paused" ? <button className="live-button small primary" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "active")}>발행하기</button> : null}
-                {coupon.status === "active" || coupon.status === "paused" ? <button className="live-button small" type="button" disabled={!canWrite} onClick={() => changeLiveCouponStatus(coupon.publicId, "ended")}>종료하기</button> : null}
-              </div>
-            </article>)}
-          </div>
-        </section>
-      );
-    };
     const pageContent = liveTab === "home" ? renderDashboard() : liveTab === "coupons" ? renderCouponsPage() : liveTab === "pin" ? renderPinPage() : liveTab === "reservations" ? renderReservationsPage() : liveTab === "trials" ? renderTrialsPage() : liveTab === "wallet" ? renderWalletPage() : liveTab === "settings" ? renderSettingsPage() : renderHelpPage();
     const tabItems = [{ id: "home" as const, label: "홈", icon: House }, { id: "coupons" as const, label: "쿠폰", icon: Ticket }, { id: "trials" as const, label: "체험단", icon: Users }, { id: "wallet" as const, label: "지갑", icon: Wallet }, { id: "settings" as const, label: "설정", icon: Settings }];
     const renderStoreForm = () => {
       const selectedRegion = adminRegions.find(region => region.code === liveStoreForm.dongCode);
-      const footer = <button className="live-button primary full" type="submit" form="live-store-form" disabled={storeCreateMutation.isPending || storeUpdateMutation.isPending}>{storeCreateMutation.isPending || storeUpdateMutation.isPending ? "저장 중…" : liveStoreEditing ? "사업장 정보 저장" : liveStores.length === 0 ? "사업장 정보 등록" : "추가 매장 등록"}</button>;
-      return overlay(liveStoreEditing ? "사업장 정보 수정" : liveStores.length === 0 ? "사업장 정보 입력" : "추가 매장 등록", () => setLiveStoreFormOpen(false), <form id="live-store-form" onSubmit={saveLiveStore}><p className="live-item-meta">사업장 정보는 사업자 계정에 연결되며 매장별 권한으로 분리돼요.</p><label className="live-field"><span className="live-label">매장명 *</span><input className="live-input" required maxLength={160} value={liveStoreForm.name} onChange={event => setLiveStoreForm(current => ({ ...current, name: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">업종 *</span><select className="live-select" value={liveStoreForm.category} onChange={event => { const category = event.target.value as StoreCategory; setLiveStoreForm(current => ({ ...current, category, businessType: STORE_CATEGORY_SUBCATEGORIES[category][0] ?? "기타" })); }}>{liveStoreForm.category === OTHER_STORE_CATEGORY ? <option value={OTHER_STORE_CATEGORY} disabled>{OTHER_STORE_CATEGORY}</option> : null}{isPreviewOnlyStoreCategory(liveStoreForm.category, liveStoreForm.businessType) ? <option value={liveStoreForm.category} disabled>{liveStoreForm.category} · 지원되지 않는 업종</option> : null}{LIVE_STORE_CATEGORY_OPTIONS.map(value => <option key={value} value={value}>{value}</option>)}</select></label><label className="live-field"><span className="live-label">업태·세부 업종 *</span><select className="live-select" required value={liveStoreForm.businessType} onChange={event => setLiveStoreForm(current => ({ ...current, businessType: event.target.value }))}>{(STORE_CATEGORY_SUBCATEGORIES[liveStoreForm.category as StoreCategory] ?? []).map(item => <option key={item} value={item}>{item}</option>)}</select></label></div><label className="live-field"><span className="live-label">사업자등록번호</span><input className="live-input" inputMode="numeric" value={liveStoreForm.businessRegistrationNumber} onChange={event => setLiveStoreForm(current => ({ ...current, businessRegistrationNumber: formatBusinessRegistration(event.target.value) }))} /></label><label className="live-field"><span className="live-label">매장 전화번호</span><input className="live-input" inputMode="tel" value={liveStoreForm.storePhone} onChange={event => setLiveStoreForm(current => ({ ...current, storePhone: formatPhoneInput(event.target.value) }))} /></label><div className="live-card" style={{ padding: 12 }}><div className="live-card-head"><div><h3 className="live-card-title">매장 위치</h3><p className="live-card-note">전국 행정동 코드에서 선택해요.</p></div><button className="live-button small" type="button" onClick={openLivePostcode}><Search size={14} /> 주소 검색</button></div><div className="live-form-grid"><label className="live-field"><span className="live-label">시·도 *</span><select className="live-select" value={liveStoreForm.province} onChange={event => { const province = event.target.value; const district = [...new Set(adminRegions.filter(region => region.province === province).map(region => region.district))].sort((a, b) => a.localeCompare(b, "ko"))[0] ?? ""; const first = adminRegions.find(region => region.province === province && region.district === district); setLiveStoreForm(current => ({ ...current, province, district: first?.district ?? "", dong: first?.dong ?? "", dongCode: first?.code ?? "" })); }}><option value="">선택</option>{provinceOptions.map(value => <option key={value}>{value}</option>)}</select></label><label className="live-field"><span className="live-label">시·군·구 *</span><select className="live-select" value={liveStoreForm.district} onChange={event => { const district = event.target.value; const first = adminRegions.find(region => region.province === liveStoreForm.province && region.district === district); setLiveStoreForm(current => ({ ...current, district, dong: first?.dong ?? "", dongCode: first?.code ?? "" })); }}><option value="">선택</option>{storeDistrictOptions.map(value => <option key={value}>{value}</option>)}</select></label></div><label className="live-field"><span className="live-label">행정동 *</span><select className="live-select" value={liveStoreForm.dongCode} onChange={event => { const region = adminRegions.find(item => item.code === event.target.value); if (region) setLiveStoreForm(current => ({ ...current, province: region.province, district: region.district, dong: region.dong, dongCode: region.code })); }}><option value="">선택</option>{storeDongOptions.map(region => <option key={region.code} value={region.code}>{region.dong}</option>)}</select></label><label className="live-field"><span className="live-label">도로명 주소 *</span><input className="live-input" required value={liveStoreForm.roadAddress} onChange={event => setLiveStoreForm(current => ({ ...current, roadAddress: event.target.value }))} /></label><label className="live-field"><span className="live-label">상세 주소</span><input className="live-input" value={liveStoreForm.detailAddress} onChange={event => setLiveStoreForm(current => ({ ...current, detailAddress: event.target.value }))} /></label><div className="live-text-small">선택된 지역 · {selectedRegion ? `${selectedRegion.province} ${selectedRegion.district} ${selectedRegion.dong}` : "지역을 선택해 주세요"}</div></div><div className="live-form-grid" style={{ marginTop: 12 }}><label className="live-field"><span className="live-label">검색 반경 (km)</span><select className="live-select" value={liveStoreForm.searchRadiusKm} onChange={event => setLiveStoreForm(current => ({ ...current, searchRadiusKm: event.target.value }))}>{[1, 5, 10, 15].map(value => <option key={value} value={value}>{value}km</option>)}</select></label><label className="live-field"><span className="live-label">대표 이미지/추가 사진</span><input className="live-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setLiveStorePhotos([...(event.target.files ?? [])])} /></label></div>{liveStorePhotos.length ? <p className="live-text-small">선택 파일 {liveStorePhotos.length}개 · {liveStorePhotos.map(file => file.name).join(", ")}</p> : null}<label className="live-field"><span className="live-label">사업자등록증</span><input className="live-input" type="file" accept="application/pdf,image/jpeg,image/png" onChange={event => setLiveStoreCertificate(event.target.files?.[0] ?? null)} /></label>{liveStoreCertificate ? <p className="live-text-small">등록증 선택됨 · {liveStoreCertificate.name}</p> : null}<div className="live-info">도로명 주소로 네이버·Google 길찾기 링크를 자동 생성합니다. 좌표는 주소 검색만으로 확정되지 않으므로 실제 좌표를 임의로 만들지 않습니다.</div></form>, footer);
+      const footer = <button className="live-button primary full" type="submit" form="live-store-form" disabled={storeCreateMutation.isPending || storeUpdateMutation.isPending}>{storeCreateMutation.isPending || storeUpdateMutation.isPending ? "저장 중…" : liveStoreEditing ? "매장 정보 저장" : "매장 등록"}</button>;
+      return overlay(liveStoreEditing ? "매장 정보 수정" : "매장 등록", () => setLiveStoreFormOpen(false), <form id="live-store-form" onSubmit={saveLiveStore}><p className="live-item-meta">매장 정보는 사업자 계정에 연결되며 매장별 권한으로 분리돼요.</p><label className="live-field"><span className="live-label">매장명 *</span><input className="live-input" required maxLength={160} value={liveStoreForm.name} onChange={event => setLiveStoreForm(current => ({ ...current, name: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">업종 *</span><select className="live-select" value={liveStoreForm.category} onChange={event => setLiveStoreForm(current => ({ ...current, category: event.target.value }))}>{["음식점", "카페", "골프", "뷰티", "생활", "병원", "운동", "기타"].map(value => <option key={value}>{value}</option>)}</select></label><label className="live-field"><span className="live-label">업태·세부 업종 *</span><input className="live-input" required value={liveStoreForm.businessType} onChange={event => setLiveStoreForm(current => ({ ...current, businessType: event.target.value }))} placeholder="예: 카페" /></label></div><label className="live-field"><span className="live-label">사업자등록번호</span><input className="live-input" inputMode="numeric" value={liveStoreForm.businessRegistrationNumber} onChange={event => setLiveStoreForm(current => ({ ...current, businessRegistrationNumber: formatBusinessRegistration(event.target.value) }))} /></label><label className="live-field"><span className="live-label">매장 전화번호</span><input className="live-input" inputMode="tel" value={liveStoreForm.storePhone} onChange={event => setLiveStoreForm(current => ({ ...current, storePhone: formatPhoneInput(event.target.value) }))} /></label><div className="live-card" style={{ padding: 12 }}><div className="live-card-head"><div><h3 className="live-card-title">매장 위치</h3><p className="live-card-note">전국 행정동 코드에서 선택해요.</p></div><button className="live-button small" type="button" onClick={openLivePostcode}><Search size={14} /> 주소 검색</button></div><div className="live-form-grid"><label className="live-field"><span className="live-label">시·도 *</span><select className="live-select" value={liveStoreForm.province} onChange={event => { const province = event.target.value; const district = [...new Set(adminRegions.filter(region => region.province === province).map(region => region.district))].sort((a, b) => a.localeCompare(b, "ko"))[0] ?? ""; const first = adminRegions.find(region => region.province === province && region.district === district); setLiveStoreForm(current => ({ ...current, province, district: first?.district ?? "", dong: first?.dong ?? "", dongCode: first?.code ?? "" })); }}><option value="">선택</option>{provinceOptions.map(value => <option key={value}>{value}</option>)}</select></label><label className="live-field"><span className="live-label">시·군·구 *</span><select className="live-select" value={liveStoreForm.district} onChange={event => { const district = event.target.value; const first = adminRegions.find(region => region.province === liveStoreForm.province && region.district === district); setLiveStoreForm(current => ({ ...current, district, dong: first?.dong ?? "", dongCode: first?.code ?? "" })); }}><option value="">선택</option>{storeDistrictOptions.map(value => <option key={value}>{value}</option>)}</select></label></div><label className="live-field"><span className="live-label">행정동 *</span><select className="live-select" value={liveStoreForm.dongCode} onChange={event => { const region = adminRegions.find(item => item.code === event.target.value); if (region) setLiveStoreForm(current => ({ ...current, province: region.province, district: region.district, dong: region.dong, dongCode: region.code })); }}><option value="">선택</option>{storeDongOptions.map(region => <option key={region.code} value={region.code}>{region.dong}</option>)}</select></label><label className="live-field"><span className="live-label">도로명 주소 *</span><input className="live-input" required value={liveStoreForm.roadAddress} onChange={event => setLiveStoreForm(current => ({ ...current, roadAddress: event.target.value }))} /></label><label className="live-field"><span className="live-label">상세 주소</span><input className="live-input" value={liveStoreForm.detailAddress} onChange={event => setLiveStoreForm(current => ({ ...current, detailAddress: event.target.value }))} /></label><div className="live-text-small">선택된 지역 · {selectedRegion ? `${selectedRegion.province} ${selectedRegion.district} ${selectedRegion.dong}` : "지역을 선택해 주세요"}</div></div><div className="live-form-grid" style={{ marginTop: 12 }}><label className="live-field"><span className="live-label">검색 반경 (km)</span><select className="live-select" value={liveStoreForm.searchRadiusKm} onChange={event => setLiveStoreForm(current => ({ ...current, searchRadiusKm: event.target.value }))}>{[1, 5, 10, 15].map(value => <option key={value} value={value}>{value}km</option>)}</select></label><label className="live-field"><span className="live-label">대표 이미지/추가 사진</span><input className="live-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setLiveStorePhotos([...(event.target.files ?? [])])} /></label></div>{liveStorePhotos.length ? <p className="live-text-small">선택 파일 {liveStorePhotos.length}개 · {liveStorePhotos.map(file => file.name).join(", ")}</p> : null}<label className="live-field"><span className="live-label">사업자등록증</span><input className="live-input" type="file" accept="application/pdf,image/jpeg,image/png" onChange={event => setLiveStoreCertificate(event.target.files?.[0] ?? null)} /></label>{liveStoreCertificate ? <p className="live-text-small">등록증 선택됨 · {liveStoreCertificate.name}</p> : null}<div className="live-info">도로명 주소로 네이버·Google 길찾기 링크를 자동 생성합니다. 좌표는 주소 검색만으로 확정되지 않으므로 실제 좌표를 임의로 만들지 않습니다.</div></form>, footer);
     };
     const renderCouponForm = () => {
-      const selectedTargetRegions = liveCouponTarget.targetScope === "dong" ? liveCouponTarget.targetDongCodes.flatMap(code => { const region = adminRegions.find(item => item.code === code); return region ? [region] : []; }) : [];
-      const storeDefaultTarget = liveStore?.dongCode ? adminRegions.find(item => item.code === liveStore.dongCode) : undefined;
+      const selectedCode = adminRegions.find(region => region.province === liveCouponRegion.province && region.district === liveCouponRegion.district && region.dong === liveCouponRegion.dong)?.code;
       const footer = <button className="live-button primary full" type="submit" form="live-coupon-form" disabled={couponCreateMutation.isPending || assetUploadMutation.isPending}>{couponCreateMutation.isPending || assetUploadMutation.isPending ? "저장 중…" : "쿠폰 발행하기"}</button>;
-      return <>{overlay("쿠폰 만들기", () => { setLiveCouponFormOpen(false); setLiveError(""); }, <form id="live-coupon-form" onSubmit={saveLiveCoupon}><div className="live-info orange" style={{ marginBottom: 12 }}>주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.</div><label className="live-field"><span className="live-label">쿠폰 제목 *</span><input className="live-input" required maxLength={160} value={liveCouponForm.title} onChange={event => setLiveCouponForm(current => ({ ...current, title: event.target.value }))} placeholder="예: 아메리카노 10% 할인" /></label><label className="live-field"><span className="live-label">혜택 설명</span><textarea className="live-textarea" value={liveCouponForm.description} onChange={event => setLiveCouponForm(current => ({ ...current, description: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">쿠폰 유형</span><select className="live-select" value={liveCouponForm.couponType} onChange={event => setLiveCouponForm(current => ({ ...current, couponType: event.target.value as CouponType }))}><option value="discount">할인 쿠폰</option><option value="hq_free">무료 발송</option><option value="trial">체험단 모집</option><option value="special">당일 특가</option><option value="meetup" disabled>상시 광고 (구독 연동 전)</option></select></label><label className="live-field"><span className="live-label">혜택 방식</span><select className="live-select" value={liveCouponForm.discountMode} onChange={event => setLiveCouponForm(current => ({ ...current, discountMode: event.target.value as "rate" | "amount" | "service" }))}><option value="rate">할인율 (%)</option><option value="amount">할인 금액 (원)</option><option value="service">서비스 증정</option></select></label></div>{liveCouponForm.discountMode === "service" ? <label className="live-field"><span className="live-label">증정 서비스</span><input className="live-input" value={liveCouponForm.serviceGift} onChange={event => setLiveCouponForm(current => ({ ...current, serviceGift: event.target.value }))} /></label> : <div className="live-form-grid"><label className="live-field"><span className="live-label">혜택 금액/비율</span><input className="live-input" inputMode="numeric" value={liveCouponForm.discountValue} onChange={event => setLiveCouponForm(current => ({ ...current, discountValue: event.target.value.replace(/\D/g, "") }))} /></label><label className="live-field"><span className="live-label">정상 가격 (원)</span><input className="live-input" inputMode="numeric" value={liveCouponForm.originalPrice} onChange={event => setLiveCouponForm(current => ({ ...current, originalPrice: event.target.value.replace(/\D/g, "") }))} /></label></div>}<div className="live-form-grid"><label className="live-field"><span className="live-label">사용 시작일</span><input className="live-input" type="date" value={liveCouponForm.startsOn} onChange={event => setLiveCouponForm(current => ({ ...current, startsOn: event.target.value }))} /></label><label className="live-field"><span className="live-label">사용 종료일</span><input className="live-input" type="date" min={liveCouponForm.startsOn} value={liveCouponForm.endsOn} onChange={event => setLiveCouponForm(current => ({ ...current, endsOn: event.target.value }))} /></label></div><div className="live-form-grid"><label className="live-field"><span className="live-label">실사용 목표 수량</span><input className="live-input" type="number" min={1} max={1000000} value={liveCouponForm.quantity} onChange={event => setLiveCouponForm(current => ({ ...current, quantity: event.target.value }))} /></label><label className="live-field"><span className="live-label">타겟 발송 배수</span><select className="live-select" value={liveCouponForm.distributionMultiplier} onChange={event => setLiveCouponForm(current => ({ ...current, distributionMultiplier: event.target.value }))}>{[3, 4, 5].map(value => <option key={value}>{value}</option>)}</select></label></div><label className="live-field"><span className="live-label">대표 이미지</span><input className="live-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setLiveCouponMedia([...(event.target.files ?? [])])} /></label>{liveCouponMedia.length ? <p className="live-text-small">선택 파일 {liveCouponMedia.length}개 · {liveCouponMedia.map(file => file.name).join(", ")}</p> : null}<section className="live-card" style={{ padding: 12 }}><h3 className="live-card-title">대상 지역·반경</h3>{liveCouponForm.couponType === "special" ? <p className="live-info" role="note">매장 소재지 동 대표점 기준 반경 5km 자동 노출</p> : <><div className="live-form-grid" style={{ marginTop: 10, alignItems: "end" }}><label className="live-field" style={{ marginBottom: 0 }}><span className="live-label">대상 반경</span><select className="live-select" value={liveCouponForm.radiusKm} onChange={event => setLiveCouponForm(current => ({ ...current, radiusKm: event.target.value }))}>{[1, 5, 10, 15].map(value => <option key={value} value={value}>{value}km 반경</option>)}</select></label></div><RegionTargetPicker value={liveCouponTarget} onChange={target => { setLiveCouponTarget(target); setLiveCouponTargetError(""); }} idPrefix="live-merchant-coupon-target" searchPlaceholder="동네명 또는 도로명으로 검색 (예: 산본1동, 산본로)" />{liveCouponTargetError ? <p className="live-alert" role="alert">{liveCouponTargetError}</p> : liveCouponTarget.targetScope === "dong" && liveCouponTarget.targetDongCodes.length === 0 ? <p className="live-text-small" role="status">대상 읍·면·동을 한 곳 이상 선택해 주세요.</p> : <p className="live-text-small">선택 범위 · {couponRegionTargetLabel(liveCouponTarget)}</p>}<div className="live-info" style={{ marginTop: 8 }}>매장 주소와 별도로 쿠폰 대상 범위를 설정합니다.</div></>}</section><div className="live-field"><span className="live-label">성별 대상</span><div className="live-pills">{([["all", "전체"], ["female", "여성"], ["male", "남성"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveCouponForm.targetGender === value ? "active" : ""}`} type="button" onClick={() => setLiveCouponForm(current => ({ ...current, targetGender: value }))}>{label}</button>)}</div></div><div className="live-field"><span className="live-label">연령대 (여러 개 선택 가능)</span><div className="live-pills">{([["all", "전체"], ["10s", "10대"], ["20s", "20대"], ["30s", "30대"], ["40s", "40대"], ["50plus", "50대 이상"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveCouponForm.targetAges.includes(value) ? "active" : ""}`} type="button" onClick={() => setLiveCouponForm(current => ({ ...current, targetAges: value === "all" ? ["all"] : current.targetAges.includes(value) ? current.targetAges.filter(age => age !== value) : [...current.targetAges.filter(age => age !== "all"), value] }))}>{label}</button>)}<label style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", maxWidth: "100%", fontSize: 12, fontWeight: 600, color: "#495057", padding: "4px 0" }}><input type="checkbox" checked={liveCouponForm.minorRestricted} onChange={event => setLiveCouponForm(current => ({ ...current, minorRestricted: event.target.checked }))} style={{ width: 16, height: 16, margin: 0, accentColor: "#FF6B35" }} /><span>미성년자 제한</span><small style={{ color: "#6B7280", fontSize: 11, fontWeight: 500 }}>체크 시 미성년자에게 노출되지 않습니다.</small></label></div></div><div className="live-info">동일한 소비자·매장·쿠폰의 월 1회 제한은 서버에서 검증합니다. 쿠폰 발행과 소비자앱 공개에는 사업자 인증이 필요합니다.</div></form>, footer)}</>;
+      return overlay("쿠폰 만들기", () => { setLiveCouponFormOpen(false); setLiveError(""); }, <form id="live-coupon-form" onSubmit={saveLiveCoupon}><div className="live-info orange" style={{ marginBottom: 12 }}>주요 음료는 별도 추가 금액은 현장에서 결제하셔야 합니다.</div><label className="live-field"><span className="live-label">쿠폰 제목 *</span><input className="live-input" required maxLength={160} value={liveCouponForm.title} onChange={event => setLiveCouponForm(current => ({ ...current, title: event.target.value }))} placeholder="예: 아메리카노 10% 할인" /></label><label className="live-field"><span className="live-label">혜택 설명</span><textarea className="live-textarea" value={liveCouponForm.description} onChange={event => setLiveCouponForm(current => ({ ...current, description: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">쿠폰 유형</span><select className="live-select" value={liveCouponForm.couponType} onChange={event => setLiveCouponForm(current => ({ ...current, couponType: event.target.value as CouponType }))}><option value="special">특별 할인</option><option value="discount">할인 쿠폰</option><option value="trial">체험단 혜택</option><option value="hq_free">본사 무료 배송</option><option value="meetup" disabled>모임 상시 노출 (구독 연동 전)</option></select></label><label className="live-field"><span className="live-label">혜택 방식</span><select className="live-select" value={liveCouponForm.discountMode} onChange={event => setLiveCouponForm(current => ({ ...current, discountMode: event.target.value as "rate" | "amount" | "service" }))}><option value="rate">할인율 (%)</option><option value="amount">할인 금액 (원)</option><option value="service">서비스 증정</option></select></label></div>{liveCouponForm.discountMode === "service" ? <label className="live-field"><span className="live-label">증정 서비스</span><input className="live-input" value={liveCouponForm.serviceGift} onChange={event => setLiveCouponForm(current => ({ ...current, serviceGift: event.target.value }))} /></label> : <div className="live-form-grid"><label className="live-field"><span className="live-label">혜택 금액/비율</span><input className="live-input" inputMode="numeric" value={liveCouponForm.discountValue} onChange={event => setLiveCouponForm(current => ({ ...current, discountValue: event.target.value.replace(/\D/g, "") }))} /></label><label className="live-field"><span className="live-label">정상 가격 (원)</span><input className="live-input" inputMode="numeric" value={liveCouponForm.originalPrice} onChange={event => setLiveCouponForm(current => ({ ...current, originalPrice: event.target.value.replace(/\D/g, "") }))} /></label></div>}<div className="live-form-grid"><label className="live-field"><span className="live-label">사용 시작일</span><input className="live-input" type="date" value={liveCouponForm.startsOn} onChange={event => setLiveCouponForm(current => ({ ...current, startsOn: event.target.value }))} /></label><label className="live-field"><span className="live-label">사용 종료일</span><input className="live-input" type="date" min={liveCouponForm.startsOn} value={liveCouponForm.endsOn} onChange={event => setLiveCouponForm(current => ({ ...current, endsOn: event.target.value }))} /></label></div><div className="live-form-grid"><label className="live-field"><span className="live-label">실사용 목표 수량</span><input className="live-input" type="number" min={1} max={1000000} value={liveCouponForm.quantity} onChange={event => setLiveCouponForm(current => ({ ...current, quantity: event.target.value }))} /></label><label className="live-field"><span className="live-label">타겟 발송 배수</span><select className="live-select" value={liveCouponForm.distributionMultiplier} onChange={event => setLiveCouponForm(current => ({ ...current, distributionMultiplier: event.target.value }))}>{[3, 4, 5].map(value => <option key={value}>{value}</option>)}</select></label></div><label className="live-field"><span className="live-label">대표 이미지</span><input className="live-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => setLiveCouponMedia([...(event.target.files ?? [])])} /></label>{liveCouponMedia.length ? <p className="live-text-small">선택 파일 {liveCouponMedia.length}개 · {liveCouponMedia.map(file => file.name).join(", ")}</p> : null}<section className="live-card" style={{ padding: 12 }}><h3 className="live-card-title">대상 지역·반경</h3><div className="live-form-grid" style={{ marginTop: 10 }}><select className="live-select" value={liveCouponRegion.province} onChange={event => { const province = event.target.value; const district = [...new Set(adminRegions.filter(region => region.province === province).map(region => region.district))].sort((a, b) => a.localeCompare(b, "ko"))[0] ?? ""; const dong = adminRegions.find(region => region.province === province && region.district === district)?.dong ?? ""; setLiveCouponRegion({ province, district, dong }); }}><option value="">시·도</option>{provinceOptions.map(value => <option key={value}>{value}</option>)}</select><select className="live-select" value={liveCouponRegion.district} onChange={event => { const district = event.target.value; const dong = adminRegions.find(region => region.province === liveCouponRegion.province && region.district === district)?.dong ?? ""; setLiveCouponRegion(current => ({ ...current, district, dong })); }}><option value="">시·군·구</option>{couponDistrictOptions.map(value => <option key={value}>{value}</option>)}</select></div><div className="live-form-grid" style={{ marginTop: 8 }}><select className="live-select" value={liveCouponRegion.dong} onChange={event => setLiveCouponRegion(current => ({ ...current, dong: event.target.value }))}><option value="">행정동</option>{couponDongOptions.map(region => <option key={region.code}>{region.dong}</option>)}</select><select className="live-select" value={liveCouponForm.radiusKm} onChange={event => setLiveCouponForm(current => ({ ...current, radiusKm: event.target.value }))}>{[1, 5, 10, 15].map(value => <option key={value} value={value}>{value}km 반경</option>)}</select></div><button className="live-button small" style={{ marginTop: 8 }} type="button" disabled={!selectedCode} onClick={() => selectedCode && setLiveCouponTargets(current => [...new Set([...current, selectedCode])])}>대상 지역 추가</button><div className="live-pills" style={{ marginTop: 8 }}>{(liveCouponTargets.length ? liveCouponTargets : liveStore?.dongCode ? [liveStore.dongCode] : []).map(code => { const region = adminRegions.find(item => item.code === code); return <span key={code} className="live-pill active">{region ? `${region.district} ${region.dong}` : code}<button type="button" aria-label="지역 삭제" style={{ border: 0, background: "none", color: "inherit", marginLeft: 5 }} onClick={() => setLiveCouponTargets(current => current.filter(item => item !== code))}><X size={12} /></button></span>; })}</div></section><div className="live-field"><span className="live-label">성별 대상</span><div className="live-pills">{([["all", "전체"], ["female", "여성"], ["male", "남성"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveCouponForm.targetGender === value ? "active" : ""}`} type="button" onClick={() => setLiveCouponForm(current => ({ ...current, targetGender: value }))}>{label}</button>)}</div></div><div className="live-field"><span className="live-label">연령대 (여러 개 선택 가능)</span><div className="live-pills">{([["all", "전체"], ["10s", "10대"], ["20s", "20대"], ["30s", "30대"], ["40s", "40대"], ["50plus", "50대 이상"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveCouponForm.targetAges.includes(value) ? "active" : ""}`} type="button" onClick={() => setLiveCouponForm(current => ({ ...current, targetAges: value === "all" ? ["all"] : current.targetAges.includes(value) ? current.targetAges.filter(age => age !== value) : [...current.targetAges.filter(age => age !== "all"), value] }))}>{label}</button>)}</div></div><div className="live-info">동일한 소비자·매장·쿠폰의 월 1회 제한은 서버에서 검증합니다. 쿠폰 발행과 소비자앱 공개에는 사업자 인증이 필요합니다.</div></form>, footer);
     };
     const renderTrialForm = () => {
       const footer = <button className="live-button primary full" type="submit" form="live-trial-form" disabled={trialCreateMutation.isPending}>{trialCreateMutation.isPending ? "저장 중…" : "체험단 모집 시작"}</button>;
-      return overlay("체험단 모집 만들기", () => setLiveTrialFormOpen(false), <form id="live-trial-form" onSubmit={createLiveTrial}><label className="live-field"><span className="live-label">모집 제목 *</span><input className="live-input" required maxLength={160} value={liveTrialForm.title} onChange={event => setLiveTrialForm(current => ({ ...current, title: event.target.value }))} /></label><label className="live-field"><span className="live-label">모집 인원</span><input className="live-input" type="number" min={1} max={1000} value={liveTrialForm.slots} onChange={event => setLiveTrialForm(current => ({ ...current, slots: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">성별</span><select className="live-select" value={liveTrialForm.targetGender} onChange={event => setLiveTrialForm(current => ({ ...current, targetGender: event.target.value as "all" | "female" | "male" }))}><option value="all">전체</option><option value="female">여성</option><option value="male">남성</option></select></label><label className="live-field"><span className="live-label">지원 마감일</span><input className="live-input" type="date" value={liveTrialForm.visitEnd} onChange={event => setLiveTrialForm(current => ({ ...current, visitEnd: event.target.value }))} /></label></div><div className="live-field"><span className="live-label">연령대</span><div className="live-pills">{([["all", "전체"], ["10s", "10대"], ["20s", "20대"], ["30s", "30대"], ["40s", "40대"], ["50plus", "50대 이상"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveTrialForm.targetAgeBands.includes(value) ? "active" : ""}`} type="button" onClick={() => setLiveTrialForm(current => ({ ...current, targetAgeBands: value === "all" ? ["all"] : current.targetAgeBands.includes(value) ? current.targetAgeBands.filter(age => age !== value) : [...current.targetAgeBands.filter(age => age !== "all"), value] }))}>{label}</button>)}<label style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap", maxWidth: "100%", fontSize: 12, fontWeight: 600, color: "#495057", padding: "4px 0" }}><input type="checkbox" checked={liveTrialForm.minorRestricted} onChange={event => setLiveTrialForm(current => ({ ...current, minorRestricted: event.target.checked }))} style={{ width: 16, height: 16, margin: 0, accentColor: "#FF6B35" }} /><span>미성년자 제한</span><small style={{ color: "#6B7280", fontSize: 11, fontWeight: 500 }}>체크 시 미성년자에게 노출되지 않습니다.</small></label></div></div>{liveTrialFacilityAccordion}<div className="live-info">{previewBridgeEnabled ? "Preview 체험단과 편의시설은 격리된 Mock에만 저장되며 실제 DB에는 저장되지 않습니다." : "모집은 초안으로 저장한 뒤 서버 인증이 확인되면 공개됩니다. 신청자의 전화번호는 연락 동의 및 선정 상태가 모두 확인된 경우에만 제공돼요."}</div></form>, footer);
+      return overlay("체험단 모집 만들기", () => setLiveTrialFormOpen(false), <form id="live-trial-form" onSubmit={createLiveTrial}><label className="live-field"><span className="live-label">모집 제목 *</span><input className="live-input" required maxLength={160} value={liveTrialForm.title} onChange={event => setLiveTrialForm(current => ({ ...current, title: event.target.value }))} /></label><label className="live-field"><span className="live-label">모집 인원</span><input className="live-input" type="number" min={1} max={1000} value={liveTrialForm.slots} onChange={event => setLiveTrialForm(current => ({ ...current, slots: event.target.value }))} /></label><div className="live-form-grid"><label className="live-field"><span className="live-label">성별</span><select className="live-select" value={liveTrialForm.targetGender} onChange={event => setLiveTrialForm(current => ({ ...current, targetGender: event.target.value as "all" | "female" | "male" }))}><option value="all">전체</option><option value="female">여성</option><option value="male">남성</option></select></label><label className="live-field"><span className="live-label">지원 마감일</span><input className="live-input" type="date" value={liveTrialForm.visitEnd} onChange={event => setLiveTrialForm(current => ({ ...current, visitEnd: event.target.value }))} /></label></div><div className="live-field"><span className="live-label">연령대</span><div className="live-pills">{([["all", "전체"], ["10s", "10대"], ["20s", "20대"], ["30s", "30대"], ["40s", "40대"], ["50plus", "50대 이상"]] as const).map(([value, label]) => <button key={value} className={`live-pill ${liveTrialForm.targetAgeBands.includes(value) ? "active" : ""}`} type="button" onClick={() => setLiveTrialForm(current => ({ ...current, targetAgeBands: value === "all" ? ["all"] : current.targetAgeBands.includes(value) ? current.targetAgeBands.filter(age => age !== value) : [...current.targetAgeBands.filter(age => age !== "all"), value] }))}>{label}</button>)}</div></div><div className="live-info">모집은 초안으로 저장한 뒤 서버 인증이 확인되면 공개됩니다. 신청자의 전화번호는 연락 동의 및 선정 상태가 모두 확인된 경우에만 제공돼요.</div></form>, footer);
     };
 
     if (!effectiveLiveAccountId) return <div className="live-frame"><style>{liveStyles}</style><div className="live-auth"><div className="live-empty">사업자 계정 준비 중…</div></div></div>;
-    return <div className="live-frame"><style>{liveStyles}</style><header className="live-header"><div className="live-brand"><span className="live-brand-mark"><Ticket size={19} /></span><span className="live-brand-name">팅커벨</span></div><div className="live-store-title"><strong>{liveStore?.name ?? "사업장 정보를 등록해 주세요"}</strong><small>{liveStore ? `${liveStore.category} · ${liveStore.businessType}` : liveAccount.businessName}</small></div><button className="live-header-action" type="button" aria-label="사업장 정보 설정" onClick={() => setLiveTab("settings")}><Settings size={19} /></button></header><main className="live-scroll">{liveError && !liveStoreFormOpen && !liveCouponFormOpen && !liveTrialFormOpen ? <div className="live-alert" role="alert">{liveError}<button type="button" aria-label="닫기" onClick={() => setLiveError("")}>×</button></div> : null}{!effectiveLiveStoreId ? <div className="live-info orange" role="status">사업장 정보 미등록 상태라 사업장 운영 동작은 잠겨 있어요. 화면과 목록은 둘러볼 수 있습니다. <button className="live-button small" type="button" onClick={() => setLiveTab("settings")}>사업장 정보 입력</button></div> : null}{pageContent}</main><nav className="live-bottom" aria-label="주요 메뉴">{tabItems.map(item => { const Icon = item.icon; return <button key={item.id} className={`live-tab-button ${liveTab === item.id ? "active" : ""}`} type="button" aria-current={liveTab === item.id ? "page" : undefined} onClick={() => { setLiveTab(item.id); setLiveConversationPublicId(null); setLiveError(""); }}><Icon aria-hidden="true" /><span>{item.label}</span></button>; })}</nav>{liveToast ? <div className="live-toast" role="status" aria-live="polite">{liveToast}</div> : null}{liveStoreFormOpen ? renderStoreForm() : null}{liveCouponFormOpen ? renderCouponForm() : null}{liveTrialFormOpen ? renderTrialForm() : null}</div>;
+    return <div className="live-frame"><style>{liveStyles}</style><header className="live-header"><div className="live-brand"><span className="live-brand-mark"><Ticket size={19} /></span><span className="live-brand-name">팅커벨</span></div><div className="live-store-title"><strong>{liveStore?.name ?? "매장을 등록해 주세요"}</strong><small>{liveStore ? `${liveStore.category} · ${liveStore.businessType}` : liveAccount.businessName}</small></div><button className="live-header-action" type="button" aria-label="매장 설정" onClick={() => setLiveTab("settings")}><Settings size={19} /></button></header><main className="live-scroll">{liveError && !liveStoreFormOpen && !liveCouponFormOpen && !liveTrialFormOpen ? <div className="live-alert" role="alert">{liveError}<button type="button" aria-label="닫기" onClick={() => setLiveError("")}>×</button></div> : null}{pageContent}</main><nav className="live-bottom" aria-label="주요 메뉴">{tabItems.map(item => { const Icon = item.icon; return <button key={item.id} className={`live-tab-button ${liveTab === item.id ? "active" : ""}`} type="button" aria-current={liveTab === item.id ? "page" : undefined} onClick={() => { setLiveTab(item.id); setLiveConversationPublicId(null); setLiveError(""); }}><Icon aria-hidden="true" /><span>{item.label}</span></button>; })}</nav>{liveToast ? <div className="live-toast" role="status" aria-live="polite">{liveToast}</div> : null}{liveStoreFormOpen ? renderStoreForm() : null}{liveCouponFormOpen ? renderCouponForm() : null}{liveTrialFormOpen ? renderTrialForm() : null}</div>;
   };
 
   if (!demoMode) return renderLiveWorkspace();
 
   return (
     <div className="app-shell">
-      <MerchantAppNotificationCenter enabled={previewBridgeEnabled} origin={previewCentralMockOrigin ?? ""} storeId={previewBridgeStorePublicId} request={requestPreviewCentralApi} onSubscriptionChange={setPreviewSubscription} />
-      <PopupAdOverlay enabled={previewBridgeEnabled} audience="merchant" apiBaseUrl={previewCentralMockOrigin ? `${previewCentralMockOrigin.replace(/\/+$/, "")}/api` : null} getSessionToken={getMerchantPopupSessionToken} />
       <style>{styles}</style>
 
       <style>{`
@@ -4439,7 +4039,7 @@ export default function Home() {
         .coupon-photo-viewer-thumb.video{background:#292d31}
         @media(max-width:360px){.coupon-photo-viewer-header{padding-right:10px;padding-left:10px}.coupon-photo-viewer-stage{padding-right:38px;padding-left:38px}.coupon-photo-viewer-step{width:38px;height:38px}.coupon-photo-viewer-step.prev{left:4px}.coupon-photo-viewer-step.next{right:4px}}
       `}</style>
-      <style>{`.coupon-currency-input{appearance:none;-webkit-appearance:none;-moz-appearance:textfield}.coupon-currency-input::-webkit-inner-spin-button,.coupon-currency-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.coupon-quantity-radius-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px;grid-column:1/-1}.coupon-quantity-highlight,.coupon-radius-highlight{min-height:100px;box-sizing:border-box}.coupon-quantity-highlight{gap:7px;padding:10px;border:2px solid #ffb98f!important;border-radius:14px;background:#fff7f0;box-shadow:0 0 0 2px rgba(255,111,15,.08)}.coupon-quantity-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.coupon-quantity-heading label{color:#b54800!important;font-size:14px;font-weight:900}.coupon-quantity-required{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#ffeadb;color:#c84f08;font-size:12px;font-weight:900}.coupon-quantity-control{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 5px;border:1px solid #ffc9a6;border-radius:11px;background:#fff}.coupon-quantity-input{flex:1;min-width:0;height:42px;padding:0 6px;border:0!important;border-radius:8px;background:transparent!important;color:#222!important;font-size:19px!important;font-weight:900!important;text-align:center;outline:none}.coupon-quantity-unit{flex:0 0 auto;color:#d95b00;font-size:15px;font-weight:900}.coupon-quantity-stepper{display:flex;flex:0 0 32px;flex-direction:column;gap:3px}.coupon-quantity-step{display:grid;place-items:center;width:32px;height:19px;padding:0;border:1px solid #ffd3b8;border-radius:6px;background:#fff4ea;color:#d95b00;font-size:12px;font-weight:900;line-height:1;touch-action:none;user-select:none}.coupon-quantity-step:active{border-color:#ff6f0f;background:#ff6f0f;color:#fff}.coupon-quantity-step:focus-visible{outline:2px solid #ff6f0f;outline-offset:1px}.coupon-radius-highlight{display:grid;align-content:start;gap:7px;padding:10px;border:2px solid #e6e9ec;border-radius:14px;background:#fff}.coupon-radius-highlight>label{font-size:14px;font-weight:850}.coupon-radius-highlight>.select{min-height:52px}@media(max-width:360px){.coupon-quantity-radius-fields{gap:7px}.coupon-quantity-highlight,.coupon-radius-highlight{min-height:96px}.coupon-quantity-highlight,.coupon-radius-highlight{padding:8px}.coupon-quantity-stepper{flex-basis:27px}.coupon-quantity-step{width:27px}}`}</style>
+      <style>{`.coupon-currency-input{appearance:none;-webkit-appearance:none;-moz-appearance:textfield}.coupon-currency-input::-webkit-inner-spin-button,.coupon-currency-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.coupon-quantity-radius-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px;grid-column:1/-1}.coupon-quantity-highlight,.coupon-radius-highlight{min-height:100px;box-sizing:border-box}.coupon-quantity-highlight{gap:7px;padding:10px;border:2px solid #ffb98f!important;border-radius:14px;background:#fff7f0;box-shadow:0 0 0 2px rgba(255,111,15,.08)}.coupon-quantity-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}.coupon-quantity-heading label{color:#b54800!important;font-size:14px;font-weight:900}.coupon-quantity-required{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:#ffeadb;color:#c84f08;font-size:12px;font-weight:900}.coupon-quantity-control{display:flex;align-items:center;gap:4px;min-width:0;padding:4px 5px;border:1px solid #ffc9a6;border-radius:11px;background:#fff}.coupon-quantity-input{flex:1;min-width:0;height:42px;padding:0 6px;border:0!important;border-radius:8px;background:transparent!important;color:#222!important;font-size:19px!important;font-weight:900!important;text-align:center;outline:none}.coupon-quantity-unit{flex:0 0 auto;color:#d95b00;font-size:15px;font-weight:900}.coupon-quantity-stepper{display:flex;flex:0 0 32px;flex-direction:column;gap:3px}.coupon-quantity-step{display:grid;place-items:center;width:32px;height:19px;padding:0;border:1px solid #ffd3b8;border-radius:6px;background:#fff4ea;color:#d95b00;font-size:12px;font-weight:900;line-height:1;touch-action:none;user-select:none}.coupon-quantity-step:active{border-color:#ff6f0f;background:#ff6f0f;color:#fff}.coupon-quantity-step:focus-visible{outline:2px solid #ff6f0f;outline-offset:1px}.coupon-radius-highlight{display:grid;align-content:start;gap:7px;padding:10px;border:2px solid #e6e9ec;border-radius:14px;background:#fff}.coupon-radius-highlight>label{font-size:14px;font-weight:850}.coupon-radius-highlight>.select{min-height:52px}.coupon-quantity-promo{display:flex;grid-column:1/-1;flex-direction:column;gap:5px;padding:13px 14px;border:1px solid #ffd2b5;border-radius:14px;background:#fff5ed;color:#75451f}.coupon-quantity-promo strong{color:#d95b00;font-size:20px;font-weight:950;line-height:1.2}.coupon-quantity-promo strong span{font-size:25px}.coupon-quantity-promo p{margin:0;font-size:14px;font-weight:750;line-height:1.5;overflow-wrap:anywhere}@media(max-width:360px){.coupon-quantity-radius-fields{gap:7px}.coupon-quantity-highlight,.coupon-radius-highlight{min-height:96px}.coupon-quantity-highlight,.coupon-radius-highlight{padding:8px}.coupon-quantity-stepper{flex-basis:27px}.coupon-quantity-step{width:27px}}`}</style>
       <style>{`
         .store-address-editor{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
         .store-address-search-field,.store-address-basic-field,.store-address-detail-field{grid-column:1/-1;min-width:0;margin:0}
@@ -4681,6 +4281,9 @@ export default function Home() {
         .coupon-hq-benefit-box .benefit-price strong{flex:none;white-space:nowrap}
         .coupon-hq-preview-notice{box-sizing:border-box;display:block;grid-column:1/-1;width:100%;min-width:0;margin:10px 0;padding:12px;border:1px solid #FED7AA;border-radius:12px;background:#FFF7ED;color:#9A4B12;font-size:12px;font-weight:800;line-height:1.5;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;overflow:visible;letter-spacing:normal}
         .form-grid[data-coupon-type="hq_free"] .coupon-date-fields{margin-top:10px;margin-bottom:10px}
+        .coupon-trial-quantity-notice{display:flex;grid-column:1/-1;flex-direction:column;gap:4px;box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #ffd2b5;border-radius:12px;background:#fff5ed;color:#75451f}
+        .coupon-trial-quantity-notice strong{color:#d95b00;font-size:16px;font-weight:950;line-height:1.2;white-space:nowrap}
+        .coupon-trial-quantity-notice span{font-size:12px;font-weight:750;line-height:1.45;overflow-wrap:anywhere}
         @media(max-width:350px){.coupon-title-row{grid-template-columns:74px minmax(0,1fr);gap:6px}.coupon-description-cutoff-row{grid-template-columns:minmax(0,1.35fr) minmax(108px,.9fr);gap:6px}.coupon-description-cutoff-row .field small{font-size:12px}.coupon-type-tab{padding:8px 7px;font-size:12px}}
         @media(prefers-reduced-motion:reduce){.coupon-type-tab{transition:none}}
         .coupon-media-input{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;opacity:.01;cursor:pointer}
@@ -4734,7 +4337,7 @@ export default function Home() {
       {toast ? <div className={toastCompact ? "toast toast-compact" : "toast"} role="status">{toast}</div> : null}
       <div className="app-main">
         {!isPartnershipInfoPage ? <header className="topbar">
-          <button className="mobile-brand" aria-label="팅커벨 홈" onClick={() => switchTab("home")}><span className="brand-mark"><img src="/expiry-fairy-silhouette.png" alt="" onError={event => { event.currentTarget.src = "/tinkerbell-mark.svg"; }} /></span><strong>팅커벨</strong></button>
+          <button className="mobile-brand" aria-label="팅커벨 홈" onClick={() => switchTab("home")}><span className="brand-mark"><img src="/tinkerbell-gift-fairy.webp" alt="" onError={event => { event.currentTarget.src = "/tinkerbell-mark.svg"; }} /></span><strong>팅커벨</strong></button>
           <div className="topbar-actions">
             <div className="store-heading"><div className="store-name-stack"><span className="store-name-display">{headerStoreName}</span>{headerStoreCategory ? <span className="store-business-display">{headerStoreCategory}</span> : null}</div></div>
           </div>
@@ -4761,21 +4364,20 @@ export default function Home() {
       {renderCouponPhotoGallery()}
 
 
+      {modal === "pin" ? <div className="modal-backdrop" onMouseDown={() => setModal(null)}><section className="modal-sheet" role="dialog" aria-modal="true" aria-label="쿠폰 PIN 승인" onMouseDown={(event) => event.stopPropagation()}><div className="modal-header"><button className="modal-close" onClick={() => setModal(null)} aria-label="닫기"><ArrowLeft size={19} /></button><h2>쿠폰 PIN 승인</h2><span className="chip orange">빠른 확인</span></div><div className="modal-body">{renderPin()}</div></section></div> : null}
 
       {modal === "archive_delete" && pendingArchiveDeleteCoupon ? <div className="modal-backdrop" onMouseDown={() => { setModal(null); setPendingArchiveDeleteId(null); }}><section className="modal-sheet" role="dialog" aria-modal="true" aria-label="보관함에서 쿠폰 삭제 확인" onMouseDown={(event) => event.stopPropagation()}><div className="modal-header"><button className="modal-close" onClick={() => { setModal(null); setPendingArchiveDeleteId(null); }} aria-label="닫기"><ArrowLeft size={19} /></button><h2>보관함에서 삭제</h2></div><div className="modal-body"><div className="empty-state"><div className="empty-icon"><TicketCheck size={21} /></div><strong>{pendingArchiveDeleteCoupon.title}</strong><p>이 템플릿을 보관함에서 삭제할까요? 발행 쿠폰과 체험단 목록, 이미 기록된 사용 내역은 그대로 유지됩니다.</p></div></div><div className="modal-footer"><button type="button" className="btn" onClick={() => { setModal(null); setPendingArchiveDeleteId(null); }}>취소</button><button type="button" className="btn primary" style={{ background: "#d64545", borderColor: "#d64545" }} onClick={() => void confirmArchiveDelete()}>보관함에서 삭제</button></div></section></div> : null}
 
       {modal === "store" ? <div className="modal-backdrop" onMouseDown={() => setModal(null)}><section className="modal-sheet" role="dialog" aria-modal="true" aria-label={editingStoreId ? "매장 수정" : "매장 등록"} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="modal-header"><button className="modal-close" onClick={() => setModal(null)} aria-label="닫기"><ArrowLeft size={19} /></button><h2>{editingStoreId ? "사업장 정보 수정" : "새 매장 등록"}</h2><span className="chip">{editingStoreId ? "정보 편집" : "매장 등록"}</span></div>
+        <div className="modal-header"><button className="modal-close" onClick={() => setModal(null)} aria-label="닫기"><ArrowLeft size={19} /></button><h2>{editingStoreId ? "매장 정보 수정" : "새 매장 등록"}</h2><span className="chip">{editingStoreId ? "정보 편집" : "매장 등록"}</span></div>
         <form onSubmit={saveStore} style={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column" }}>
           <div className="modal-body">
               <div className="notice-card" style={{ marginBottom: 17 }}>한 사업자 계정에 여러 매장을 등록할 수 있어요. 매장별 정보·쿠폰·PIN은 선택한 매장 기준으로 따로 관리됩니다.</div>
-            {!editingStoreId && demoMode && previewCentralMockOrigin && !previewMerchantStoresQuery.isPending && (previewMerchantStoresQuery.data?.length ?? 0) === 0 ? <div className="field span-2"><label htmlFor="store-referral-code">영업 파트너 추천 코드 (선택)</label><input id="store-referral-code" className="input" maxLength={32} autoCapitalize="characters" placeholder="예: P-AB12CD" value={storeReferralCodeDraft} onChange={event => setStoreReferralCodeDraft(event.target.value.toUpperCase())} /><small>첫 매장 등록에서만 서버가 승인된 코드를 확인해 귀속합니다. 미입력·무효 코드는 본사 직속으로 고정되며 이후 변경할 수 없습니다.</small></div> : null}
             <div className="form-grid">
               <div className="field"><label htmlFor="store-name">매장명 <span style={{ color: ORANGE }}>*</span></label><input id="store-name" className="input" required placeholder="예: 그레이스 커피 로스터스" value={storeDraft.name} onChange={(event) => setStoreDraft((prev) => ({ ...prev, name: event.target.value }))} /></div>
               <div className="field"><label htmlFor="store-phone">매장 전화번호</label><input id="store-phone" className="input" type="tel" placeholder="02-0000-0000" value={storeDraft.phone} onChange={(event) => setStoreDraft((prev) => ({ ...prev, phone: event.target.value }))} /></div>
-              <div className="field"><label htmlFor="store-category">업종</label><select id="store-category" className="select" value={storeDraft.category} onChange={(event) => { const category = event.target.value; setStoreDraft((prev) => ({ ...prev, category, businessSector: businessSectorForCategory(category), businessType: industryOptions[category]?.[0] ?? "기타", isAdultOnly: category === "주류/유흥" ? true : category === "숙박" && prev.category === "숙박" ? prev.isAdultOnly === true : false })); }}>{storeDraft.category === OTHER_STORE_CATEGORY ? <option value={OTHER_STORE_CATEGORY} disabled>{OTHER_STORE_CATEGORY}</option> : null}{STORE_CATEGORY_OPTIONS.map((category) => <option key={category} value={category}>{category}</option>)}</select></div>
+              <div className="field"><label htmlFor="store-category">업종</label><select id="store-category" className="select" value={storeDraft.category} onChange={(event) => { const category = event.target.value; setStoreDraft((prev) => ({ ...prev, category, businessSector: businessSectorForCategory(category), businessType: industryOptions[category]?.[0] ?? "기타" })); }}><option>음식점</option><option>카페</option><option value="주점">주점·포차</option><option>뷰티</option><option>운동·레저</option><option>생활</option><option>기타</option></select></div>
               <div className="field"><label htmlFor="store-type">업태·세부 업종</label><select id="store-type" className="select" value={storeDraft.businessType} onChange={(event) => setStoreDraft((prev) => ({ ...prev, businessType: event.target.value }))}>{Array.from(new Set([storeDraft.businessType, ...(industryOptions[storeDraft.category] ?? industryOptions["기타"])] )).map((item) => <option key={item}>{item}</option>)}</select></div>
-              {storeDraft.category === "주류/유흥" ? <div className="field span-2"><p style={{ margin: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.5 }}>주류/유흥 업종은 성인 전용으로 자동 지정되며 해제할 수 없습니다.</p></div> : storeDraft.category === "숙박" ? <label className="field span-2" style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 15, fontWeight: 700, lineHeight: 1.5 }}><input type="checkbox" checked={storeDraft.isAdultOnly === true} onChange={(event) => setStoreDraft((prev) => ({ ...prev, isAdultOnly: event.target.checked }))} /><span>성인 전용 숙박업소로 설정<small style={{ display: "block", marginTop: 5, fontSize: 15, fontWeight: 600 }}>선택한 경우 성인 인증 회원에게만 노출됩니다.</small></span></label> : null}
               <div className="field"><label htmlFor="business-no">사업자등록번호</label><input id="business-no" className="input" inputMode="numeric" placeholder="000-00-00000" value={storeDraft.businessNo} onChange={(event) => setStoreDraft((prev) => ({ ...prev, businessNo: event.target.value }))} /></div>
               <div className="field"><label htmlFor="biz-cert">사업자등록증 업로드</label><label className="btn" htmlFor="biz-cert" style={{ justifyContent: "flex-start", minHeight: 46, position: "relative", overflow: "hidden" }}><FileCheck2 size={16} />{storeDraft.certificateName || "파일 선택"}<input id="biz-cert" type="file" accept=".pdf,image/*" style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} onChange={(event) => { const file = event.target.files?.[0]; if (file) setStoreDraft((prev) => ({ ...prev, certificateName: file.name })); }} /></label><small>PDF 또는 이미지 파일을 선택해 주세요.</small></div>
               {renderStoreAddressEditor("store", storeDraft.address, storeDraft.detailAddress, storeDraft.postalCode, storeDraft.jibunAddress, (value) => setStoreDraft((prev) => ({ ...prev, detailAddress: value })))}
@@ -4789,13 +4391,13 @@ export default function Home() {
               <div className="field span-2"><label>추가 매장 사진</label><div className="upload-box"><div className="upload-preview"><Camera size={22} /></div><div className="upload-copy"><strong>사진 최대 8장</strong><span>매장 내부와 대표 메뉴 사진을 추가해 보세요.</span></div><label className="btn small file-button"><Plus size={14} /> 사진 추가<input type="file" accept="image/*" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []).slice(0, Math.max(0, 8 - storeDraft.photos.length)); files.forEach((file) => void onStoreImage(file, "extra")); event.target.value = ""; }} /></label></div><div className="photo-strip">{storeDraft.photos.map((photo, index) => <div className="photo-thumb" key={`${index}-${photo.slice(0, 12)}`}><img src={photo} alt={`매장 사진 ${index + 1}`} /><button type="button" aria-label="사진 삭제" onClick={() => setStoreDraft((prev) => ({ ...prev, photos: prev.photos.filter((_, i) => i !== index) }))}><X size={12} /></button></div>)}</div></div>
             </div>
           </div>
-          <div className="modal-footer"><button type="button" className="btn" onClick={() => setModal(null)}>취소</button><button type="submit" className="btn primary"><Check size={16} />{editingStoreId ? "사업장 정보 저장" : "매장 등록"}</button></div>
+          <div className="modal-footer"><button type="button" className="btn" onClick={() => setModal(null)}>취소</button><button type="submit" className="btn primary"><Check size={16} />{editingStoreId ? "매장 정보 저장" : "매장 등록"}</button></div>
         </form>
       </section></div> : null}
 
       {modal === "coupon" ? <div className="coupon-compose-backdrop" onMouseDown={closeCouponModal}><section className="coupon-compose-page" role="dialog" aria-modal="true" aria-label={editingCouponId ? "쿠폰 수정" : "쿠폰 상세 작성"} onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-header"><button type="button" className="modal-close" onClick={closeCouponModal} aria-label="닫기"><ArrowLeft size={19} /></button><h2>{editingCouponId ? "쿠폰 수정" : "쿠폰 상세 작성"}</h2></div>
-        <form onSubmit={saveCoupon} aria-busy={previewCouponSaving} style={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column" }}><div className="modal-body coupon-details-step">
+        <form onSubmit={saveCoupon} style={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column" }}><div className="modal-body coupon-details-step">
           <div className="coupon-editor-media">
             <div className="coupon-compact-media-bar" aria-label="쿠폰 대표 사진과 서브 미디어">
               <div className="coupon-primary-media-viewer">
@@ -4813,8 +4415,7 @@ export default function Home() {
           </div>
           <div className="coupon-type-tabs" role="tablist" aria-label="쿠폰 유형">{COUPON_TYPE_OPTIONS.map((option) => { const selected = couponDraft.couponType === option.value; return <button type="button" role="tab" key={option.value} id={`coupon-type-tab-${option.value}`} aria-controls="coupon-type-panel" aria-selected={selected} tabIndex={selected ? 0 : -1} className={`coupon-type-tab${selected ? " active" : ""}`} onClick={() => selectCouponType(option.value)}>{option.label}</button>; })}</div>
           <div className="form-grid" id="coupon-type-panel" role="tabpanel" aria-labelledby={`coupon-type-tab-${couponDraft.couponType}`} data-coupon-type={couponDraft.couponType}>
-            {couponDraft.couponType === "hq_free" && (couponDraft.freeDistributionMode ?? "hq") === "hq" ? <div className="coupon-shipping-note span-2"><span>{COUPON_HQ_NOTICE}</span></div> : null}
-            {couponDraft.couponType === "hq_free" ? <div className="span-2"><FreeDistributionModeSelector value={couponDraft.freeDistributionMode ?? "hq"} onChange={(freeDistributionMode) => setCouponDraft((prev) => ({ ...prev, freeDistributionMode }))} quota={freeCouponQuotaForForm} benefitKrw={freeCouponBenefitForForm} /></div> : null}
+            {couponDraft.couponType === "hq_free" ? <div className="coupon-shipping-note span-2"><span>{COUPON_HQ_NOTICE}</span></div> : null}
             {couponDraft.couponType === "meetup" ? <div className="coupon-meetup-note"><strong>모임 상시 혜택 안내</strong><span>소비자 앱의 [동네 모임/소모임] 제휴 매장 리스트에 상시 노출되며, 입력한 혜택과 매장 정보를 통해 모임 이용자가 제휴 혜택을 확인할 수 있어요.</span></div> : null}
             {couponDraft.couponType === "meetup" ? <div className="coupon-meetup-membership-note" role="note">※ 월 10,000원 정회원 구독 시 무제한 상시 노출 제휴 혜택이 적용됩니다.<span className="coupon-meetup-membership-status">{currentStoreSubscriptionActive ? "현재 정회원 구독 중" : "현재 미구독 · 가입 후 상시 노출 가능"}</span></div> : null}
             <div className="coupon-title-row field span-2"><label htmlFor="coupon-title">{couponDraft.couponType === "meetup" ? "혜택 제목" : "쿠폰 제목"} <span style={{ color: ORANGE }}>*</span></label><input id="coupon-title" className="input" required maxLength={60} placeholder={COUPON_TITLE_EXAMPLES[couponDraft.couponType]} value={couponDraft.title} onChange={(event) => setCouponDraft((prev) => ({ ...prev, title: event.target.value }))} /></div>
@@ -4863,8 +4464,8 @@ export default function Home() {
                 <div className="field"><label htmlFor="coupon-trial-benefit">제공 혜택</label><input id="coupon-trial-benefit" className="input" required maxLength={100} placeholder="예: 3만원 식사권, 2인 세트" value={couponDraft.trialBenefit} onChange={(event) => setCouponDraft((prev) => ({ ...prev, trialBenefit: event.target.value }))} /></div>
                 <div className="field"><label htmlFor="coupon-trial-count">모집 인원 (발행 쿠폰 수)</label><input id="coupon-trial-count" className={`input coupon-currency-input${couponDraftRequestedCount > couponMaxIssueCount ? " coupon-limit-error" : ""}`} style={couponDraftRequestedCount > couponMaxIssueCount ? { borderColor: "#C92A2A", boxShadow: "0 0 0 2px rgba(201,42,42,.12)" } : undefined} aria-invalid={couponDraftRequestedCount > couponMaxIssueCount} aria-describedby="coupon-funding-hint" type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={6} required value={formatCurrencyInput(couponDraft.trialRecruitmentCount)} onChange={(event) => { const trialRecruitmentCount = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, trialRecruitmentCount, quantity: trialRecruitmentCount })); }} /></div>
               </div>
-              {renderCouponFundingHint(couponDraftRequestedCount)}{storeFacilityAccordion}
-
+              {renderCouponFundingHint(couponDraftRequestedCount)}
+              <div className="coupon-trial-quantity-notice span-2" role="note" aria-label={`선택 수량 ${DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배 무료 발송 안내`}><strong>{DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배 더 발송됩니다.</strong><span>선택한 쿠폰 발행 수량의 {DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배가 선택한 지역 또는 선택한 외 지역의 소비자에게 무료로 발송됩니다. 입력 수량은 실사용 목표이며, PIN 인증이 목표에 도달하면 남은 쿠폰은 즉시 마감됩니다.</span></div>
               <div className="field span-2"><label>리뷰 채널 선택</label><div className="coupon-review-chips" role="group" aria-label="리뷰 채널 선택">{COUPON_REVIEW_CHANNEL_OPTIONS.map((option) => { const checked = couponDraft.trialReviewChannels.includes(option.value); return <button type="button" key={option.value} className="coupon-review-chip" role="checkbox" aria-checked={checked} onClick={() => toggleCouponReviewChannel(option.value)}><span>{checked ? <Check size={12} /> : null}</span>{option.label}</button>; })}</div></div>
               {couponDraft.trialReviewChannels.includes("custom") ? <div className="field span-2"><label htmlFor="coupon-trial-custom-channel">직접 입력 채널명</label><input id="coupon-trial-custom-channel" className="input" required maxLength={60} placeholder="예: 유튜브, 스레드, 당근 동네생활 등" value={couponDraft.trialCustomReviewChannel} onChange={(event) => setCouponDraft((prev) => ({ ...prev, trialCustomReviewChannel: event.target.value }))} /></div> : null}
               <div className="field span-2"><label htmlFor="coupon-trial-mission">리뷰 미션</label><textarea id="coupon-trial-mission" className="textarea" maxLength={300} value={couponDraft.trialReviewMission} onChange={(event) => setCouponDraft((prev) => ({ ...prev, trialReviewMission: event.target.value }))} /></div>
@@ -4893,31 +4494,15 @@ export default function Home() {
                 <span className="coupon-meetup-subscription-emphasis">{currentStoreSubscriptionActive ? "상시 노출을 자유롭게 설정할 수 있어요." : "정회원 가입 후 상시 노출할 수 있어요."}</span>
               </div>
             </> : <>
-              <div className="field span-2"><label htmlFor="coupon-hq-product" style={{ fontSize: 15, fontWeight: 800 }}>발송 상품명</label><input id="coupon-hq-product" className="input" style={{ fontSize: 15, fontWeight: 700 }} required maxLength={100} placeholder="예: 아메리카노 1잔" value={couponDraft.hqProductName} onChange={(event) => setCouponDraft((prev) => ({ ...prev, hqProductName: event.target.value }))} /></div>
-              {selectedFreeBenefitSend ? <>
-                <div className="field span-2" style={{ display: "grid", gap: 8 }}>
-                  <span style={{ fontSize: 15, fontWeight: 800, color: "#1F2937" }}>혜택 방식</span>
-                  <div role="group" aria-label="구독 무료 쿠폰 혜택 방식" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {(["rate", "amount", "service"] as const).map((mode) => <button key={mode} type="button" aria-pressed={couponDraft.discountMode === mode} onClick={() => setCouponDraft((prev) => ({ ...prev, discountMode: mode, discountValue: mode === "service" ? 0 : prev.discountValue }))} style={{ minHeight: 44, padding: "9px 12px", border: `2px solid ${couponDraft.discountMode === mode ? "#FF6B35" : "#D1D5DB"}`, borderRadius: 9, background: couponDraft.discountMode === mode ? "#FFF4EC" : "#FFFFFF", color: "#1F2937", fontSize: 15, fontWeight: 800, cursor: "pointer" }}>{mode === "rate" ? "정률 할인" : mode === "amount" ? "정액 할인" : "서비스 제공"}</button>)}
-                  </div>
-                </div>
-                <div className="coupon-hq-fields-row span-2">
-                  <div className="field"><label htmlFor="coupon-hq-price" style={{ fontSize: 15, fontWeight: 800 }}>정상 판매가</label><input id="coupon-hq-price" className="input coupon-currency-input" style={{ fontSize: 15, fontWeight: 700 }} type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={12} autoComplete="off" value={formatCurrencyInput(couponDraft.originalPrice)} onChange={(event) => { const originalPrice = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, originalPrice })); }} /></div>
-                  {couponDraft.discountMode === "service" ? <div className="field"><label style={{ fontSize: 15, fontWeight: 800 }}>서비스 혜택</label><input className="input" style={{ fontSize: 15, fontWeight: 700 }} readOnly value={couponDraft.hqProductName} /></div> : <div className="field"><label htmlFor="coupon-hq-discount" style={{ fontSize: 15, fontWeight: 800 }}>{couponDraft.discountMode === "rate" ? "할인율 (%)" : "할인 금액"}</label><input id="coupon-hq-discount" className="input coupon-currency-input" style={{ fontSize: 15, fontWeight: 700 }} type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={12} autoComplete="off" value={formatCurrencyInput(couponDraft.discountValue)} onChange={(event) => { const discountValue = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, discountValue })); }} /></div>}
-                </div>
-                <div className="coupon-hq-preview-notice span-2" role="status" aria-live="polite" style={{ fontSize: 15, fontWeight: 800 }}>
-                  {freeCouponBenefitForForm === null ? "혜택 금액을 입력해 주세요." : selectedMonthlyFreeSend ? `계산된 혜택 ${formatMoney(freeCouponBenefitForForm)}원 · 고객 결제 예상 ${formatMoney(Math.max(0, couponDraft.originalPrice - freeCouponBenefitForForm))}원 · 혜택 한도 5,000원` : `계산된 혜택 ${formatMoney(freeCouponBenefitForForm)}원 · 고객 결제 예상 ${formatMoney(Math.max(0, couponDraft.originalPrice - freeCouponBenefitForForm))}원 · 본사 심사 기준: 5,000원 초과`}
-                </div>
-              </> : <div className="coupon-hq-fields-row span-2">
-                <div className="field"><label htmlFor="coupon-hq-price" style={{ fontSize: 15, fontWeight: 800 }}>정상 가격</label><input id="coupon-hq-price" className="input coupon-currency-input" style={{ fontSize: 15, fontWeight: 700 }} type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={12} autoComplete="off" value={formatCurrencyInput(couponDraft.originalPrice)} onChange={(event) => { const originalPrice = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, originalPrice })); }} /></div>
-                <div className="field"><label style={{ fontSize: 15, fontWeight: 800 }}>본사 승인 혜택</label><input className="input" style={{ fontSize: 15, fontWeight: 700 }} readOnly value="정상 가격 100% 무료" /></div>
-              </div>}
-              <div className="field span-2"><label htmlFor="coupon-hq-count" style={{ fontSize: 15, fontWeight: 800 }}>{selectedMonthlyFreeSend ? "발행 수량 (당월 무료 발행량에 반영)" : "발송 수량"}</label><input id="coupon-hq-count" className={`input coupon-currency-input${freeCouponIssueLimitExceeded ? " coupon-limit-error" : ""}`} style={{ fontSize: 15, fontWeight: 700, borderColor: freeCouponIssueLimitExceeded ? "#C92A2A" : undefined, boxShadow: freeCouponIssueLimitExceeded ? "0 0 0 2px rgba(201,42,42,.12)" : undefined }} aria-invalid={freeCouponIssueLimitExceeded} type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={6} required value={formatCurrencyInput(couponDraft.hqShipmentCount)} onChange={(event) => { const hqShipmentCount = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, hqShipmentCount, quantity: hqShipmentCount })); }} /></div>
-              {storeFacilityAccordion}
-              {selectedMonthlyFreeSend ? null : <>
-                <div className="coupon-hq-benefit-box coupon-price-preview" role="status" aria-live="polite">{renderCouponDiscountBadge(100)}<div className="benefit-price"><span>손님 결제금액</span><strong>0원</strong></div></div>
-                <div className="coupon-hq-preview-notice" role="note">{COUPON_HQ_NOTICE}</div>
-              </>}
+              <div className="field span-2"><label htmlFor="coupon-hq-product">발송 상품명</label><input id="coupon-hq-product" className="input" required maxLength={100} placeholder="예: 시즌 신제품 세트" value={couponDraft.hqProductName} onChange={(event) => setCouponDraft((prev) => ({ ...prev, hqProductName: event.target.value }))} /></div>
+              <div className="coupon-hq-fields-row">
+                <div className="field"><label htmlFor="coupon-hq-price">정상 가격</label><input id="coupon-hq-price" className="input coupon-currency-input" type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={12} autoComplete="off" value={formatCurrencyInput(couponDraft.originalPrice)} onChange={(event) => { const originalPrice = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, originalPrice })); }} /></div>
+                <div className="field"><label htmlFor="coupon-hq-count">발송 수량 (실사용 목표)</label><input id="coupon-hq-count" className={`input coupon-currency-input${couponDraftRequestedCount > couponMaxIssueCount ? " coupon-limit-error" : ""}`} style={couponDraftRequestedCount > couponMaxIssueCount ? { borderColor: "#C92A2A", boxShadow: "0 0 0 2px rgba(201,42,42,.12)" } : undefined} aria-invalid={couponDraftRequestedCount > couponMaxIssueCount} aria-describedby="coupon-funding-hint" type="text" inputMode="numeric" pattern="[0-9,]*" maxLength={6} required value={formatCurrencyInput(couponDraft.hqShipmentCount)} onChange={(event) => { const hqShipmentCount = parseCurrencyInput(event.currentTarget.value); setCouponDraft((prev) => ({ ...prev, hqShipmentCount, quantity: hqShipmentCount })); }} /></div>
+              </div>
+              {renderCouponFundingHint(couponDraftRequestedCount)}
+              <div className="coupon-quantity-promo span-2" role="note" aria-label={`선택 수량 ${DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배 무료 발송 안내`}><strong><span>{DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배</span> 무료 발송</strong><p>선택한 쿠폰 발송 수량의 {DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배가 선택한 지역 또는 선택한 외 지역의 소비자에게 무료로 발송됩니다. 입력 수량은 실사용 목표이며, PIN 인증이 목표에 도달하면 남은 쿠폰은 즉시 마감됩니다.</p></div>
+              <div className="coupon-hq-benefit-box coupon-price-preview" role="status" aria-live="polite">{renderCouponDiscountBadge(100)}<div className="benefit-price"><span>손님 결제금액</span><strong>0원</strong></div></div>
+              <div className="coupon-hq-preview-notice" role="note">{COUPON_HQ_NOTICE}</div>
             </>}
             {couponDraft.couponType !== "special" && couponDraft.couponType !== "meetup" ? <div className="coupon-date-fields span-2">
               <div className="field"><label htmlFor="coupon-start-button">사용 시작일</label><button type="button" id="coupon-start-button" className="coupon-date-button" aria-haspopup="dialog" aria-expanded={couponCalendarTarget === "start"} aria-controls="coupon-use-calendar" onClick={() => openCouponCalendar("start")}><CalendarDays size={16} /><span>{couponDateLabel(couponDraft.startDate)}</span><ChevronDown size={15} /></button></div>
@@ -4935,18 +4520,14 @@ export default function Home() {
                   </div>
                 </div>
               </div>
-              {couponDraft.couponType === "special" && (!editingCouponId || db.coupons.find((item) => item.id === editingCouponId)?.targetMode === "store_radius") ? <div className="field coupon-radius-highlight"><span>대상 반경</span><strong>5km</strong></div> : <div className="field coupon-radius-highlight"><label htmlFor="coupon-radius">대상 반경</label><select id="coupon-radius" className="select" value={couponDraft.radiusKm} onChange={(event) => setCouponDraft((prev) => ({ ...prev, radiusKm: Number(event.target.value) }))}><option value={1}>1km</option><option value={5}>5km</option><option value={10}>10km</option><option value={15}>15km</option></select></div>}
-            </div>{renderCouponFundingHint(couponDraftRequestedCount)}{storeFacilityAccordion}</> : <div className="field span-2"><label htmlFor="coupon-radius">대상 반경</label><select id="coupon-radius" className="select" value={couponDraft.radiusKm} onChange={(event) => setCouponDraft((prev) => ({ ...prev, radiusKm: Number(event.target.value) }))}><option value={1}>1km</option><option value={5}>5km</option><option value={10}>10km</option><option value={15}>15km</option></select></div>}
-            {couponDraft.couponType === "special" && (!editingCouponId || db.coupons.find((item) => item.id === editingCouponId)?.targetMode === "store_radius") ? <div className="field span-2 coupon-region-field" role="note"><label>대상 지역</label><small>매장 소재지 동 대표점 기준 반경 5km 자동 노출</small></div> : <div className="field span-2 coupon-region-field">
+              <div className="field coupon-radius-highlight"><label htmlFor="coupon-radius">대상 반경</label><select id="coupon-radius" className="select" value={couponDraft.radiusKm} onChange={(event) => setCouponDraft((prev) => ({ ...prev, radiusKm: Number(event.target.value) }))}><option value={1}>1km</option><option value={5}>5km</option><option value={10}>10km</option><option value={15}>15km</option></select></div>
+            </div>{renderCouponFundingHint(couponDraftRequestedCount)}{couponDraft.couponType === "special" || couponDraft.couponType === "discount" || couponDraft.couponType === "meetup" ? <div className="coupon-quantity-promo span-2" role="note" aria-label={`선택 수량 ${DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배 무료 발송 안내`}><strong><span>{DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배</span> 무료 발송</strong><p>선택한 쿠폰 발행 수량의 {DEFAULT_COUPON_OVERBOOKING_MULTIPLIER}배가 선택한 지역 또는 선택한 외 지역의 소비자에게 무료로 발송됩니다. 입력 수량은 실사용 목표이며, PIN 인증이 목표에 도달하면 남은 쿠폰은 즉시 마감됩니다.</p></div> : null}</> : <div className="field span-2"><label htmlFor="coupon-radius">대상 반경</label><select id="coupon-radius" className="select" value={couponDraft.radiusKm} onChange={(event) => setCouponDraft((prev) => ({ ...prev, radiusKm: Number(event.target.value) }))}><option value={1}>1km</option><option value={5}>5km</option><option value={10}>10km</option><option value={15}>15km</option></select></div>}
+            <div className="field span-2 coupon-region-field">
               <label>대상 지역</label>
-              <RegionTargetPicker
-                value={{ targetScope: couponDraft.targetScope, targetAreaLevel: couponDraft.targetAreaLevel, targetDistrictCode: couponDraft.targetDistrictCode, targetDongCodes: couponDraft.targetDongCodes }}
-                onChange={updateCouponRegionTarget}
-                idPrefix="merchant-coupon-target"
-                searchPlaceholder="동네명 또는 도로명으로 검색 (예: 산본1동, 산본로)"
-              />
-              {couponDraft.targetScope === "dong" && couponDraft.targetDongCodes.length === 0 ? <small role="status">대상 읍·면·동을 한 곳 이상 선택해 주세요.</small> : <small>매장 주소와 별도로 쿠폰 노출 범위를 설정합니다.</small>}
-            </div>}
+              <button type="button" className="coupon-region-trigger" aria-haspopup="dialog" aria-expanded={couponRegionPickerOpen} aria-controls="coupon-target-region-sheet" onClick={openCouponRegionPicker}><MapPin size={16} /><span>{selectedCouponTargetRegions.length ? couponTargetRegionsSummary(selectedCouponTargetRegions) : "시·도·구·동 선택"}</span><ChevronDown size={16} /></button>
+              <div className="coupon-region-chip-list">{selectedCouponTargetRegions.length ? selectedCouponTargetRegions.map((region) => { const label = couponTargetRegionLabel(region); return <span className="coupon-region-chip" key={region.code}><span title={label}>{label}</span><button type="button" aria-label={`${label} 지역 제거`} onClick={() => removeCouponTargetRegion(region.code)}><X size={13} /></button></span>; }) : <span className="coupon-region-empty">선택한 지역이 여기에 표시돼요.</span>}</div>
+              <small>동·읍·면은 여러 곳을 선택할 수 있고, ‘전국’은 단독으로 적용돼요.</small>
+            </div>
             <div className="field span-2 coupon-targeting-field">
               <div className="coupon-target-group">
                 <span className="coupon-target-label">성별 타겟</span>
@@ -4964,12 +4545,11 @@ export default function Home() {
                     const selected = (couponDraft.targetAges ?? ["all"]).includes(option.value);
                     return <button type="button" key={option.value} className={`coupon-target-pill${selected ? " active" : ""}`} aria-pressed={selected} onClick={() => setCouponDraft((prev) => ({ ...prev, targetAges: toggleCouponAgeTarget(prev.targetAges, option.value) }))}>{option.label}</button>;
                   })}
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 7, flexWrap: "wrap", maxWidth: "100%", fontSize: 14, fontWeight: 700, color: "#344054", padding: "6px 0" }}><input type="checkbox" checked={couponDraft.isAdultOnly === true} onChange={(event) => setCouponDraft((prev) => ({ ...prev, isAdultOnly: event.currentTarget.checked }))} style={{ width: 17, height: 17, margin: 0, accentColor: "#FF6B35" }} /><span>19세 미만 제외 (성인 전용)</span><small style={{ color: "#475467", fontSize: 13, fontWeight: 600 }}>체크 시 관리자 승인 전까지 노출되지 않고, 승인 후 만 19세 이상 성인 인증 회원에게만 노출됩니다.</small></label>
                 </div>
               </div>
             </div>
           </div>
-            </div><div className="modal-footer"><button type="button" className="btn" onClick={closeCouponModal}>취소</button><button type="submit" className="btn primary" onClick={(event) => { if (couponDraft.couponType === "meetup" && !currentStoreSubscriptionActive) { event.preventDefault(); setMeetupMembershipGateOpen(true); return; } if (couponDraft.couponType !== "hq_free" && couponDraftRequestedCount > couponMaxIssueCount) { event.preventDefault(); setCouponChargePrompt({ kind: "issue", inputCount: couponDraftRequestedCount, requiredAmount: couponDraftRequestedCount * COUPON_ISSUE_UNIT_COST, currentAmount: couponAvailableBalance }); } }}><TicketPercent size={16} />{editingCouponId ? couponDraft.couponType === "meetup" ? "모임 상시 혜택 저장하기" : "변경 사항 저장" : couponDraft.couponType === "meetup" ? "모임 상시 혜택 등록하기" : couponDraft.status === "active" ? "쿠폰 발행하기" : "쿠폰 저장하기"}</button></div></form>
+            </div><div className="modal-footer"><button type="button" className="btn" onClick={closeCouponModal}>취소</button><button type="submit" className="btn primary" onClick={(event) => { if (couponDraft.couponType === "meetup" && !currentStoreSubscriptionActive) { event.preventDefault(); setMeetupMembershipGateOpen(true); return; } if (couponDraftRequestedCount > couponMaxIssueCount) { event.preventDefault(); setCouponChargePrompt({ kind: "issue", inputCount: couponDraftRequestedCount, requiredAmount: couponDraftRequestedCount * COUPON_ISSUE_UNIT_COST, currentAmount: couponAvailableBalance }); } }}><TicketPercent size={16} />{editingCouponId ? couponDraft.couponType === "meetup" ? "모임 상시 혜택 저장하기" : "변경 사항 저장" : couponDraft.couponType === "meetup" ? "모임 상시 혜택 등록하기" : couponDraft.status === "active" ? "쿠폰 발행하기" : "쿠폰 저장하기"}</button></div></form>
       </section>
       {couponGuideOpen ? <div className="coupon-guide-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) { setCouponGuideOpen(false); setCouponGuideDismissChoice(null); } }}>
         <section className="coupon-guide-sheet" role="dialog" aria-modal="true" aria-labelledby="coupon-guide-title" onMouseDown={(event) => event.stopPropagation()}>
@@ -4979,6 +4559,7 @@ export default function Home() {
             <button type="button" className="coupon-guide-close" aria-label="안내 닫기" onClick={() => { setCouponGuideOpen(false); setCouponGuideDismissChoice(null); }}><X size={18} /></button>
           </header>
           <div className="coupon-guide-content">
+            <article className="coupon-guide-item"><div className="coupon-guide-item-icon" aria-hidden="true">🎯</div><div><h3>3~5배수 자동 타겟 발송</h3><p>사장님이 정한 목표 수량(예: 100장) 완판을 위해 반경 내 잠재 고객에게 3~5배수(300~500명)로 자동 분산 발송됩니다.</p></div></article>
             <article className="coupon-guide-item"><div className="coupon-guide-item-icon" aria-hidden="true">🔒</div><div><h3>방문 &amp; PIN 인증 시에만 차감</h3><p>소비자가 쿠폰을 받아도 매장에서 실제 PIN 인증(사용)을 완료해야 실사용으로 처리되며 <strong className="coupon-guide-emphasis">건당 1,000원이 차감</strong>됩니다.</p></div></article>
             <article className="coupon-guide-item"><div className="coupon-guide-item-icon" aria-hidden="true">⏱</div><div><h3>목표 달성 시 자동 마감</h3><p>설정한 실사용 목표 수량이 채워지면 추가 사용은 자동으로 안전하게 마감됩니다.</p></div></article>
             <article className="coupon-guide-item"><div className="coupon-guide-item-icon" aria-hidden="true">🤝</div><div><h3>지역 파트너십 &amp; 모임 장소 상시 노출</h3><p>정기 구독 시 소비자 앱 <strong className="coupon-guide-emphasis">동네 모임·회식 장소로 상시 노출</strong>되며, 파트너 상생 네트워크(유치 수당 <strong className="coupon-guide-emphasis">매월 20%</strong>)를 통해 단골 고객을 지속적으로 연결합니다.</p></div></article>
@@ -4992,7 +4573,7 @@ export default function Home() {
       </div> : null}
       </div> : null}
 
-      {meetupMembershipGateOpen ? <div className="meetup-membership-gate-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMeetupMembershipGateOpen(false); }}><section className="meetup-membership-gate-card" role="dialog" aria-modal="true" aria-labelledby="meetup-membership-gate-title"><h2 id="meetup-membership-gate-title">정회원 구독이 필요해요</h2><p>🔒 모임 상시 노출 광고는 정회원(월 10,000원 멤버십) 매장 전용 혜택입니다.</p><div className="meetup-membership-gate-actions"><button type="button" className="btn primary" onClick={() => { setMeetupMembershipGateOpen(false); openPaymentManager("card"); }}>정회원 멤버십 가입하러 가기</button><button type="button" className="btn meetup-membership-gate-dismiss" onClick={() => setMeetupMembershipGateOpen(false)}>닫기</button></div></section></div> : null}
+      {meetupMembershipGateOpen ? <div className="meetup-membership-gate-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMeetupMembershipGateOpen(false); }}><section className="meetup-membership-gate-card" role="dialog" aria-modal="true" aria-labelledby="meetup-membership-gate-title"><h2 id="meetup-membership-gate-title">정회원 구독이 필요해요</h2><p>🔒 모임 상시 노출 광고는 정회원(월 10,000원 멤버십) 매장 전용 혜택입니다.</p><div className="meetup-membership-gate-actions"><button type="button" className="btn primary" onClick={() => { setMeetupMembershipGateOpen(false); openPaymentManager("card", true); }}>정회원 멤버십 가입하러 가기</button><button type="button" className="btn meetup-membership-gate-dismiss" onClick={() => setMeetupMembershipGateOpen(false)}>닫기</button></div></section></div> : null}
 
       {modal === "coupon" && couponCalendarTarget ? <div className="coupon-calendar-backdrop" style={{ position: "fixed", top: 0, right: "auto", bottom: 0, left: "50%", width: "min(100vw, 430px)", maxWidth: 430, transform: "translateX(-50%)", boxSizing: "border-box" }} onMouseDown={() => setCouponCalendarTarget(null)}><section className="coupon-calendar-sheet" id="coupon-use-calendar" role="dialog" aria-modal="true" aria-label={couponCalendarTarget === "start" ? "사용 시작일 선택" : "사용 종료일 선택"} onMouseDown={(event) => event.stopPropagation()} style={{ boxSizing: "border-box", width: "100%", maxWidth: 430, height: "100vh", minHeight: "100vh", maxHeight: "100vh", margin: 0, padding: "10px 14px calc(10px + env(safe-area-inset-bottom))", borderRadius: "22px 22px 0 0", overscrollBehavior: "contain" }}>
         <div aria-hidden="true" style={{ width: 40, height: 4, margin: "0 auto 12px", borderRadius: 999, background: "#d8dadd" }} />
@@ -5009,6 +4590,49 @@ export default function Home() {
         })}</div>
         <div className="coupon-calendar-legend"><span><i className="holiday-dot" />일요일·공휴일·대체공휴일</span><span><i className="saturday-dot" />토요일</span></div>
         <div className="coupon-calendar-actions"><button type="button" className="btn" disabled={couponCalendarTarget === "end" && todayKey() < couponDraft.startDate} onClick={() => selectCouponCalendarDate(todayKey())}>오늘</button><button type="button" className="btn primary" onClick={() => setCouponCalendarTarget(null)}>닫기</button></div>
+      </section></div> : null}
+
+      {modal === "coupon" && couponRegionPickerOpen ? <div className="coupon-region-backdrop" onMouseDown={() => setCouponRegionPickerOpen(false)}><section className="coupon-region-sheet" id="coupon-target-region-sheet" role="dialog" aria-modal="true" aria-label="쿠폰 대상 지역 선택" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="coupon-region-sheet-handle" />
+        <div className="coupon-region-sheet-header"><div><span className="coupon-region-eyebrow">쿠폰 타겟팅</span><h3>대상 지역 선택</h3><p>시·도와 구·군을 바꿔가며 여러 지역을 담을 수 있어요.</p></div><button type="button" className="coupon-region-sheet-close" autoFocus aria-label="지역 선택 닫기" onClick={() => setCouponRegionPickerOpen(false)}><X size={18} /></button></div>
+        <style>{`.coupon-region-sheet .tb-region-picker__tile[title]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;padding:8px 7px;line-height:1.35;white-space:normal}.coupon-region-sheet .tb-region-picker__tile[title]>span{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;line-height:1.3}.coupon-region-sheet .tb-region-picker__tile[title]>small{display:block;flex:none;max-width:100%;white-space:normal;font-size:9px;font-weight:500;line-height:1.25}.coupon-region-sheet .tb-region-picker__tile[title]::after{display:block;max-width:100%;color:#737b82;font-size:10px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:anywhere}.coupon-region-picker-container.is-searching .tb-region-picker__tiles,.coupon-region-picker-container.is-searching .tb-region-picker__heading{display:none}`}{couponRegionTileRoadStyles}</style>
+        <div className={`coupon-region-picker-container${couponRegionSearch.trim() ? " is-searching" : ""}`}>
+        <RegionPicker
+          idPrefix="coupon-region"
+          province={couponRegionProvince}
+          district={couponRegionDistrict}
+          selectedCodes={selectedCouponTargetRegions.filter((item) => !item.nationwide && !item.districtWhole).map((item) => item.code)}
+          onProvinceChange={chooseCouponRegionProvince}
+          onDistrictChange={(district) => { setCouponRegionDistrict(district); setCouponRegionSearch(""); }}
+          onSelectedCodesChange={updateCouponTargetRegionCodes}
+          searchQuery={couponRegionSearch}
+          onSearchQueryChange={setCouponRegionSearch}
+          searchPlaceholder="동네명 또는 도로명으로 검색 (예: 산본1동, 산본로)"
+          allowNationwide
+          showDistrictWhole
+          districtWholeSelected={selectedCouponTargetRegions.some((item) => item.districtWhole && item.province === couponRegionProvince && item.district === couponRegionDistrict)}
+          onDistrictWholeToggle={toggleCouponTargetDistrict}
+          disableDongSelection={selectedCouponTargetRegions.some((item) => item.districtWhole && item.province === couponRegionProvince && item.district === couponRegionDistrict)}
+        />
+        </div>
+        {couponRegionSearch.trim() ? <div className="coupon-region-search-results" aria-live="polite">
+          <div className="tb-region-picker__heading"><strong>전국 행정동 검색 결과</strong><span>{couponRegionSearchResults.length}곳</span></div>
+          <div className="tb-region-picker__tiles" role="group" aria-label="검색된 읍·면·동 선택">
+            {couponRegionSearchResults.map((region) => {
+              const regionSelected = selectedCouponTargetRegionCodes.includes(region.code);
+              const parentTargetSelected = selectedCouponTargetRegions.some((item) => item.nationwide || (item.districtWhole && item.province === region.province && item.district === region.district));
+              const roads = roadNamesForTown(region.dong);
+              const roadLabel = roads.slice(0, 2).join(" · ");
+              return <button type="button" key={region.code} className={`tb-region-picker__tile flex flex-col items-center justify-center gap-1 px-2 py-2 leading-snug whitespace-normal${regionSelected || parentTargetSelected ? " is-selected" : ""}`} aria-pressed={regionSelected || parentTargetSelected} disabled={parentTargetSelected} onClick={() => updateCouponTargetRegionCodes(regionSelected ? selectedCouponTargetRegionCodes.filter((code) => code !== region.code) : [...selectedCouponTargetRegionCodes, region.code])} title={`${region.province} ${region.district} ${region.dong} · ${region.code}`} style={{ minHeight: roads.length ? 72 : 52, lineHeight: 1.3 }}>
+                <span className="block w-full whitespace-normal break-words leading-tight">{region.dong}</span>
+                {roads.length > 0 ? <small className="block w-full whitespace-normal text-center text-xs font-normal leading-snug text-gray-500" style={{ width: "100%", color: "#737b82", fontSize: 10, fontWeight: 500, lineHeight: 1.25 }}>{`${region.province} · ${region.district} · ${roadLabel} 일대`}</small> : null}
+              </button>;
+            })}
+            {couponRegionSearchResults.length === 0 && <p className="tb-region-picker__empty">검색 결과가 없어요.</p>}
+          </div>
+        </div> : null}
+        <div className="coupon-region-selected" aria-label="선택된 대상 지역"><strong className="coupon-region-selected-heading">선택한 지역</strong>{selectedCouponTargetRegions.length ? <div className="coupon-region-selected-chips">{selectedCouponTargetRegions.map((region) => { const label = couponTargetRegionLabel(region); return <span className="coupon-region-selected-chip" key={region.code}><span title={label}>{label}</span><button type="button" aria-label={`${label} 지역 제거`} onClick={() => removeCouponTargetRegion(region.code)}><X size={13} /></button></span>; })}</div> : <span className="coupon-region-selected-empty">선택한 지역이 여기에 표시돼요.</span>}</div>
+        <div className="coupon-region-sheet-footer"><span>선택한 지역 <strong>{selectedCouponTargetRegions.length}</strong>곳</span><button type="button" className="btn primary" onClick={() => setCouponRegionPickerOpen(false)}>선택 완료</button></div>
       </section></div> : null}
 
       {couponChargePrompt ? <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCouponChargePrompt(null); }} style={{ position: "fixed", inset: 0, zIndex: 280, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(33,37,41,.52)" }}>
@@ -5043,7 +4667,7 @@ export default function Home() {
         `}</style>
         <section className="basic-info-overlay" role="dialog" aria-modal="true" aria-labelledby="basic-info-title">
           <header className="basic-info-header">
-            <div className="basic-info-header-copy"><span>사업장 정보</span><h1 id="basic-info-title">사업장 정보 수정</h1></div>
+            <div className="basic-info-header-copy"><span>매장 설정</span><h1 id="basic-info-title">기본 정보 수정</h1></div>
             <button type="button" className="basic-info-close" aria-label="닫기" onClick={closeBasicInfoEditor}><X size={20} /></button>
           </header>
           <form className="basic-info-form" onSubmit={saveBasicInfoEditor}>
@@ -5083,7 +4707,6 @@ export default function Home() {
                   <div className="basic-info-field"><label htmlFor="basic-info-industry-minor">세부 소분류</label>{renderIndustryDropdown("minor")}</div>
                 </div>
               </div>
-              {basicStoreInfoDraft.industryMajor === "주류/유흥" ? <div className="field span-2"><p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>주류/유흥 업종은 성인 전용으로 자동 지정되며, 미성년자와 본인인증 미완료 회원에게 노출되지 않습니다.</p></div> : basicStoreInfoDraft.industryMajor === "숙박" ? <label className="field span-2" style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: 15, fontWeight: 700 }}><input type="checkbox" checked={basicStoreInfoDraft.isAdultOnly === true} onChange={event => setBasicStoreInfoDraft(current => ({ ...current, isAdultOnly: event.target.checked }))} /><span>성인 전용 숙박업소로 설정<small style={{ display: "block", marginTop: 6, fontSize: 15, fontWeight: 600 }}>숙박 업종은 매장별로 설정합니다. 선택 시 성인 인증을 마친 회원에게만 노출됩니다.</small></span></label> : null}
 
               <aside className="basic-info-warning" aria-label="기본 정보 안내">
                 <p>※ 정확한 도로명 주소를 등록하셔야 소비자 앱에서 반경 거리(m/km) 계산, '가까운 순 정렬', 지도 길찾기가 정상 작동합니다.</p>
@@ -5095,11 +4718,63 @@ export default function Home() {
           </form>
         </section>
       </> : null}
-      <SettlementManagementModal open={paymentManagerOpen} onClose={() => closePaymentManager()} storePublicId={null} previewMode initialSection={paymentMethodTab === "deposit" ? "bank" : paymentMethodTab} />
+      {paymentManagerOpen ? <>
+        <style>{`
+          .payment-manager-overlay{box-sizing:border-box;position:fixed;top:0;right:auto;bottom:calc(68px + env(safe-area-inset-bottom));left:50%;z-index:49;width:min(100vw,430px);max-width:430px;height:auto;min-height:0;max-height:none;transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden;border-radius:0;background:#fff;color:#212529}
+          .payment-manager-header{box-sizing:border-box;display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 13px;border-bottom:1px solid #f0f1f2;background:#fff}
+          .payment-manager-title{display:flex;min-width:0;flex-direction:column;gap:2px}.payment-manager-title span{color:#FF6F0F;font-size:12px;font-weight:800}.payment-manager-title h1{margin:0;color:#212529;font-size:18px;font-weight:900;line-height:1.35}
+          .payment-manager-close{display:grid;width:38px;height:38px;flex:none;place-items:center;border:0;border-radius:12px;background:#f5f6f7;color:#495057}.payment-manager-form{display:flex;min-height:0;flex:1 1 auto;flex-direction:column}
+          .payment-manager-body{box-sizing:border-box;min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px 18px}
+          .payment-consent-box{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;background:rgba(248,249,250,.78)}.payment-consent-option{display:flex;min-width:0;align-items:flex-start;gap:8px;color:#343a40;font-size:12px;font-weight:650;line-height:1.25}.payment-consent-option input{width:16px;height:16px;flex:none;margin:0;accent-color:#FF6F0F}.payment-consent-option span{min-width:0}.payment-consent-option strong{font-weight:900}
+          .payment-subscription-benefit-note{box-sizing:border-box;width:100%;min-width:0;margin:0 0 6px;padding:10px;border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#DC2626;font-size:12px;font-weight:600;line-height:1.625;overflow-wrap:anywhere;word-break:keep-all}
+          .payment-method-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:3px;margin:10px 0 11px;padding:4px 4px 0;border-bottom:1px solid #e9ecef;border-radius:12px 12px 0 0;background:#f1f3f5}.payment-method-tab{box-sizing:border-box;display:flex;min-width:0;min-height:42px;align-items:center;justify-content:center;padding:7px 3px;border:1px solid transparent;border-radius:10px 10px 0 0;background:#eceff1;color:#868e96;font:inherit;font-size:12px;font-weight:700;line-height:1.2;text-align:center;white-space:normal}.payment-method-tab[aria-selected="true"]{border-color:#e9ecef;border-bottom-color:#fff;background:#fff;color:#212529;font-weight:900;box-shadow:0 -1px 3px rgba(33,37,41,.05)}.payment-manager-bank-guidance{grid-column:1/-1;display:flex;flex-direction:column;gap:4px;margin:0;color:#868e96;font-size:12px;line-height:1.4}.payment-manager-bank-guidance p{margin:0}.payment-passbook-upload{position:relative;box-sizing:border-box;display:flex;min-height:40px;align-items:center;justify-content:center;overflow:hidden;border:1px dashed #ffb98f;border-radius:10px;background:#fff8f3;color:#FF6F0F;font-size:12px;font-weight:800;text-align:center}.payment-passbook-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.payment-passbook-name{overflow:hidden;color:#868e96;font-size:12px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+          .payment-manager-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 12px}.payment-manager-field{display:flex;min-width:0;flex-direction:column;gap:5px}.payment-manager-field label,.payment-manager-label{color:#212529;font-size:14px;font-weight:850;line-height:1.3}
+          .payment-manager-input,.payment-manager-select{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:8px 9px;border:1px solid #e5e7eb;border-radius:10px;outline:none;background:#fff;color:#212529;font:inherit;font-size:14px;font-weight:650;line-height:1.25}
+          .payment-manager-input:focus,.payment-manager-select:focus{border-color:#FF6F0F;box-shadow:0 0 0 3px rgba(255,111,15,.12)}.payment-manager-input::placeholder{color:#adb5bd;font-weight:500}
+          .payment-manager-help{margin:0;color:#868e96;font-size:12px;line-height:1.45}.payment-manager-identity-inputs{display:flex;min-width:0;align-items:center;gap:3px;flex-wrap:wrap}.payment-manager-identity-leading{display:flex;flex:0 0 auto;gap:1px}.payment-manager-identity-tail{display:flex;min-width:0;align-items:center;gap:3px}.payment-manager-identity-digit{box-sizing:border-box;flex:0 0 clamp(18px,5.6vw,24px);width:clamp(18px,5.6vw,24px);height:36px;padding:0;border:1px solid #e5e7eb;border-radius:6px;background:#fff;color:#212529;font:inherit;font-size:14px;font-weight:850;text-align:center;outline:none}.payment-manager-identity-digit:focus{border-color:#FF6F0F;box-shadow:0 0 0 2px rgba(255,111,15,.12)}.payment-manager-identity-dash{flex:0 0 auto;color:#868e96;font-size:14px;font-weight:800}.payment-manager-identity-mask{display:inline-flex;flex:0 0 auto;align-items:center;gap:1px;margin-left:1px;color:#868e96;font-size:6px;line-height:1;white-space:nowrap}.payment-manager-identity-mask i{font-style:normal}
+          .payment-manager-error{grid-column:1/-1;margin:0;padding:10px 12px;border:1px solid #ffc9c9;border-radius:10px;background:#fff5f5;color:#c92a2a;font-size:14px;font-weight:700;line-height:1.4}
+          .payment-manager-footer{box-sizing:border-box;flex:0 0 auto;padding:9px 14px;border-top:1px solid #f0f1f2;background:#fff}.payment-manager-submit{display:flex;width:100%;min-height:46px;align-items:center;justify-content:center;gap:7px;border:0;border-radius:11px;background:#FF6F0F;color:#fff;font:inherit;font-size:14px;font-weight:900}
+          @media(max-width:360px){.payment-manager-body{padding:10px 12px 14px}.payment-manager-fields{gap:9px 8px}.payment-manager-field label,.payment-manager-label{font-size:12px}.payment-manager-input,.payment-manager-select{padding-inline:7px;font-size:12px}.payment-manager-identity-inputs{gap:2px}.payment-manager-identity-leading{gap:1px}.payment-manager-identity-digit{flex-basis:18px;width:18px;height:36px}.payment-manager-identity-tail{gap:2px}.payment-manager-identity-mask{gap:1px;font-size:5px}.payment-manager-header{padding-inline:14px}.payment-consent-box{padding:10px;gap:5px}.payment-consent-option{font-size:12px}.payment-method-tab{font-size:12px;padding-inline:1px}}
+        `}</style>
+        <style>{`
+          .payment-method-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding-left:2px;padding-right:2px}
+          .payment-method-tab{box-sizing:border-box;width:100%;min-height:64px;padding:8px 1px;font-size:14px;font-weight:800;line-height:1.2;text-align:center}
+          .payment-method-tab[aria-selected="true"]{background:#fff;color:#212529;border-radius:10px 10px 0 0}
+          .payment-method-tab[aria-selected="false"]{background:#f1f3f5;color:#6c757d}
+          .payment-deposit-account-card{box-sizing:border-box;width:100%;margin:0 0 10px;padding:16px;border:1px solid #dbeafe;border-radius:12px;background:rgba(239,246,255,.4)}
+          .payment-deposit-account-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+          .payment-deposit-account-copy{display:flex;min-width:0;flex:1 1 auto;flex-direction:column;gap:4px}
+          .payment-deposit-account-copy strong{color:#212529;font-size:16px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+          .payment-deposit-account-copy span{color:#495057;font-size:12px;font-weight:600}
+          .payment-deposit-copy-button{flex:0 0 auto;padding:6px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#212529;box-shadow:0 1px 2px rgba(33,37,41,.08);font:inherit;font-size:12px;font-weight:800;white-space:nowrap}
+          .payment-deposit-copy-button:hover{background:#f8f9fa}
+          .payment-deposit-guidance{grid-column:1/-1;margin:2px 0 0;color:#6c757d;font-size:12px;line-height:1.5}
+          .payment-deposit-mock-note{grid-column:1/-1;margin:0;padding:8px 10px;border-radius:8px;background:#f8f9fa;color:#868e96;font-size:12px;line-height:1.4}
+          @media(max-width:360px){.payment-deposit-account-card{padding:12px}.payment-deposit-copy-button{padding-inline:8px}.payment-deposit-account-copy strong{font-size:15px}}
+        `}</style>
+        <section className="payment-manager-overlay" role="dialog" aria-modal="true" aria-labelledby="payment-manager-heading">
+          <header className="payment-manager-header">
+            <div className="payment-manager-title"><span>매장 설정</span><h1 id="payment-manager-heading">결제·정기 구독·파트너 등록</h1></div>
+            <button type="button" className="payment-manager-close" aria-label="닫기" onClick={() => closePaymentManager(true)}><X size={20} /></button>
+          </header>
+          <form className="payment-manager-form" onSubmit={submitPaymentManager}>
+            <div className="payment-manager-body">
+              <section role="status" aria-live="polite" style={{ display: "grid", gap: 12, padding: 16, border: "1px solid #ffe0cc", borderRadius: 14, background: "#fffaf6" }}>
+                <span style={{ justifySelf: "start", padding: "5px 9px", borderRadius: 999, background: "#fff0e6", color: "#c65300", fontSize: 12, fontWeight: 800 }}>미연동</span>
+                <h2 style={{ margin: 0, color: "#212529", fontSize: 18, fontWeight: 800 }}>결제·정산은 아직 연결되지 않았어요</h2>
+                <p style={{ margin: 0, color: "#495057", fontSize: 14, lineHeight: 1.6 }}>PG사·다날 결제, 정기 구독, 예치금 충전 및 파트너 수당 정산은 별도 연동 전까지 사용할 수 없습니다.</p>
+                <p style={{ margin: 0, color: "#6c757d", fontSize: 13, lineHeight: 1.55 }}>현재 이 화면은 실제 신청을 접수하거나 완료 처리하지 않습니다. 카드번호, 주민등록번호, 카드 비밀번호, 계좌번호 또는 통장 사본을 입력·업로드하지 마세요.</p>
+              </section>
+              {paymentFormError ? <p className="payment-manager-error" role="alert">{paymentFormError}</p> : null}
+            </div>
+            <div className="payment-manager-footer"><button type="submit" className="payment-manager-submit" disabled style={{ opacity: 0.55, cursor: "not-allowed" }}>결제·정산 연동 후 이용할 수 있어요</button></div>
+          </form>
+        </section>
+      </> : null}
       {activeTrialChatApplication ? <div className="trial-chat-backdrop"><section className="trial-chat-dialog" role="dialog" aria-modal="true" aria-label={`${activeTrialChatApplication.profileNickname || activeTrialChatApplication.nickname}님과 1:1 채팅`}>
         <header className="trial-chat-header">
           <button type="button" className="trial-chat-back" aria-label="채팅방에서 뒤로 가기" onClick={closeTrialChat}><ArrowLeft size={23} /></button>
-          <div className="trial-chat-person"><span className="trial-chat-avatar" aria-hidden="true">{(activeTrialChatApplication.profileNickname || activeTrialChatApplication.nickname).slice(0, 1)}</span><div><strong>{activeTrialChatApplication.profileNickname || activeTrialChatApplication.nickname}님</strong><small>{db.campaigns.find((campaign) => campaign.id === activeTrialChatApplication.campaignId)?.title ?? activeTrialChatApplication.centralCampaignTitle ?? "체험단"} · 선정 완료</small></div></div>
+          <div className="trial-chat-person"><span className="trial-chat-avatar" aria-hidden="true">{(activeTrialChatApplication.profileNickname || activeTrialChatApplication.nickname).slice(0, 1)}</span><div><strong>{activeTrialChatApplication.profileNickname || activeTrialChatApplication.nickname}님</strong><small>{db.campaigns.find((campaign) => campaign.id === activeTrialChatApplication.campaignId)?.title ?? "체험단"} · 선정 완료</small></div></div>
           <button type="button" className="trial-chat-close" aria-label="채팅 종료" onClick={closeTrialChat}><X size={21} /></button>
         </header>
         <div className="trial-chat-context" role="note"><CalendarDays size={18} /><span><strong>체험단 희망 방문 일시</strong><small>{formatTrialVisitWindow(activeTrialChatApplication.preferredDate, activeTrialChatApplication.preferredTime, activeTrialChatApplication.preferredEndTime)}</small></span></div>
@@ -5109,7 +4784,7 @@ export default function Home() {
         </div>
         <form className="trial-chat-composer" onSubmit={sendTrialChatMessage}>
           <div className="trial-chat-input-row"><input type="text" aria-label="메시지 입력" placeholder="메시지를 입력하세요" autoComplete="off" enterKeyHint="send" maxLength={500} value={trialChatDraft} onChange={(event) => setTrialChatDraft(event.target.value)} /><button type="submit" disabled={!trialChatDraft.trim()} aria-label="메시지 전송">전송</button></div>
-          <small>{activeTrialChatApplication.centralPublicId ? "Consumer 체험단 지원자와 연결된 1:1 채팅입니다." : "작성한 메시지는 이 대화 목업에만 저장됩니다."}</small>
+          <small>작성한 메시지는 이 대화 목업에만 저장됩니다.</small>
         </form>
       </section></div> : null}
       <style>{`
@@ -5138,12 +4813,9 @@ export default function Home() {
         .app-shell small,.app-shell time,.app-shell .status-pill,.app-shell .chip,.app-shell .coupon-meta-line,.app-shell .coupon-condition,.app-shell .store-business-display,.app-shell [class*="metadata"],.app-shell [class*="-meta"],.app-shell [class*="-badge"],.app-shell [class*="-count"],.app-shell [class*="-status"],.app-shell [class*="-distance"],.app-shell [class*="-quantity"]{font-size:var(--karrot-meta)!important;font-weight:500!important;line-height:1.35}
         .app-shell .my-store-address{font-size:13px!important;line-height:1.45}
         .app-shell .balance-label{font-size:14px!important;font-weight:600!important}
-        .app-shell .trial-chat-context{font-size:12px!important;line-height:1.4!important}
+        .app-shell .trial-chat-context{font-size:14px!important;line-height:1.45}
         .app-shell .trial-chat-context strong{font-size:12px!important;font-weight:600!important}
-        .app-shell .trial-chat-context small{font-size:12px!important;font-weight:500!important}
-        .app-shell .trial-chat-message p{font-size:14px!important;font-weight:400!important;line-height:1.5!important}
-        .app-shell .trial-chat-message.outgoing p{color:#fff!important}
-        .app-shell .trial-chat-message time{font-size:11px!important;font-weight:400!important;color:#94a3b8!important}
+        .app-shell .trial-chat-context small{font-size:14px!important;font-weight:500!important}
         .app-shell .trial-chat-person strong{font-size:16px!important;font-weight:700!important}
         .app-shell .trial-chat-person small{font-size:12px!important;font-weight:500!important}
         .app-shell .trial-application-delete,.app-shell .trial-application-card-tools .trial-application-delete-top{font-size:12px!important;font-weight:500!important}
@@ -5159,37 +4831,17 @@ export default function Home() {
         .app-shell .coupon-unit-input>span{position:absolute;right:12px;pointer-events:none}
         .app-shell del,.app-shell s,.app-shell .original-price,.app-shell .coupon-original-price{font-size:13px!important;font-weight:500!important;color:#868E96!important;text-decoration:line-through}
         .app-shell .coupon-grid{display:flex!important;flex-direction:column;gap:0!important}
-        .app-shell .coupon-card{box-sizing:border-box;display:flex!important;align-items:center!important;gap:12px!important;width:100%;min-width:0;padding:14px 0!important;border:0!important;border-bottom:1px solid #F1F3F5!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+        .app-shell .coupon-card{box-sizing:border-box;display:flex!important;align-items:flex-start;gap:12px!important;width:100%;min-width:0;padding:12px 0!important;border:0!important;border-bottom:1px solid #F0F1F2!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
         .app-shell .coupon-card:last-child{border-bottom:0!important}
-        .app-shell .coupon-card-visual{position:relative;display:block;flex:0 0 80px!important;width:80px!important;height:80px!important;min-width:80px!important;min-height:80px!important;max-width:80px!important;aspect-ratio:1/1;border:1px solid #F3F4F6!important;border-radius:12px!important;overflow:hidden;background:#F1F3F5}
+        .app-shell .coupon-card-visual{position:relative;display:block;flex:0 0 104px!important;width:104px!important;height:104px!important;min-width:104px;aspect-ratio:1/1;border-radius:12px!important;overflow:hidden;background:#F1F3F5}
         .app-shell .coupon-card-photo-trigger{border-radius:inherit!important}
         .app-shell .coupon-card-visual img,.app-shell .coupon-card-visual video{display:block;width:100%;height:100%;object-fit:cover}
         .app-shell .coupon-card-copy{flex:1 1 auto;min-width:0}
-        .app-shell .coupon-card-copy h3{white-space:normal;overflow-wrap:anywhere;font-size:16px!important;font-weight:700!important;line-height:1.35!important;color:#111827!important}.app-shell .coupon-benefit{font-size:17px!important;font-weight:800!important;line-height:1.35!important}.app-shell .coupon-meta-line{font-size:13px!important;font-weight:600!important;line-height:1.4!important;color:#6B7280!important}
+        .app-shell .coupon-card-copy h3{white-space:normal;overflow-wrap:anywhere}
         .app-shell .coupon-desc{color:#495057}
         .app-shell .card,.app-shell .section-card,.app-shell .store-card,.app-shell .booking-card,.app-shell .trial-application-card,.app-shell .finance-balance{border-color:#F0F1F2!important;box-shadow:0 1px 4px rgba(33,37,41,.04)}
-        @media(max-width:360px){.app-shell .coupon-card{gap:10px!important;padding:12px 0!important}.app-shell .coupon-card-visual{flex:0 0 80px!important;width:80px!important;height:80px!important;min-width:80px!important;min-height:80px!important}}
-
-        .coupon-card-visual img[hidden],.coupon-card-fallback-icon[hidden]{display:none!important}
-        .coupon-card-fallback-icon{display:grid;place-items:center;width:100%;height:100%;color:#ea580c}
-        .merchant-issued-coupon-card .coupon-card-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;gap:3px}
-        .merchant-issued-coupon-headline{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:18px}
-        .merchant-issued-coupon-store{min-width:0;overflow:hidden;color:#6b7280;font-size:12px;font-weight:700;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
-        .merchant-issued-coupon-dday,.live-coupon-dday{flex:none;padding:2px 7px;border:1px solid #fed7aa;border-radius:999px;background:#fff7ed;color:#ea580c;font-size:12px;font-weight:800;line-height:1.25;white-space:nowrap}
-        .merchant-issued-coupon-card .coupon-card-copy h3{display:-webkit-box;min-width:0;margin:0!important;overflow:hidden;color:#111827!important;font-size:16px!important;font-weight:700!important;line-height:1.35!important;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-        .merchant-issued-coupon-benefit{min-width:0;color:#111827;font-size:17px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
-        .merchant-issued-coupon-price,.live-coupon-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-width:0;line-height:1.3}
-        .merchant-issued-coupon-price del,.live-coupon-price del{color:#9ca3af;font-size:13px;font-weight:500}
-        .merchant-issued-coupon-price strong,.live-coupon-price strong{color:#111827;font-size:17px;font-weight:900}
-        .merchant-issued-coupon-price span,.live-coupon-price span{color:#ea580c;font-size:12px;font-weight:800}
-        .merchant-issued-coupon-meta{display:-webkit-box;min-width:0;margin-top:2px;overflow:hidden;color:#6b7280;font-size:12px;line-height:1.35;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-        .merchant-issued-coupon-footer{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;margin-top:3px}
-        .merchant-issued-coupon-status{flex:none;padding:4px 7px;border-radius:999px;background:#f3f4f6;color:#4b5563;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap}
-        .merchant-issued-coupon-status.active{background:#e9f7ef;color:#238b62}.merchant-issued-coupon-status.closed,.merchant-issued-coupon-status.ended{background:#fff7ed;color:#b45309}
-        .merchant-issued-coupon-footer .coupon-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
-        .merchant-issued-coupon-edit{min-height:32px!important;padding:0 10px!important;border:1px solid #e5e7eb!important;border-radius:6px!important;background:#f3f4f6!important;color:#1f2937!important;font-size:13px!important;font-weight:600!important}
-        @media(max-width:360px){.merchant-issued-coupon-card{gap:10px!important;padding:12px 0!important}.merchant-issued-coupon-card .coupon-card-visual{flex:0 0 80px!important;width:80px!important;height:80px!important;min-width:80px!important;min-height:80px!important}.merchant-issued-coupon-footer{gap:4px}.merchant-issued-coupon-footer .coupon-actions{gap:4px}}
-        `}</style>
+        @media(max-width:360px){.app-shell .coupon-card{gap:12px!important}.app-shell .coupon-card-visual{flex-basis:100px!important;width:100px!important;height:100px!important;min-width:100px}}
+      `}</style>
     </div>
   );
 }

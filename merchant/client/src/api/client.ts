@@ -4,7 +4,6 @@ import type {
   BusinessApiMode,
   BusinessCoupon,
   BusinessSubscription,
-  CentralMemberBenefitSummary,
   CouponUsage,
   CreateCouponInput,
   NotificationResult,
@@ -17,7 +16,6 @@ import type {
 } from "./contracts";
 import { BusinessApiError } from "./errors";
 import { createLocalMockAdapter } from "./localMockAdapter";
-import { couponRegionTargetToLegacyCodes, isCouponRegionTarget, isCouponStoreRadiusTarget, normalizeCouponRegionTarget } from "../../../../packages/region-picker/src/coupon-target";
 import {
   parseCoupon,
   parseCouponList,
@@ -48,21 +46,6 @@ export interface BusinessApiClientOptions {
 
 export interface BusinessApiClient extends BusinessApi {
   getMode(): BusinessApiMode;
-}
-
-export type PreviewCentralReadRequest = <T>(origin: string, path: string) => Promise<T>;
-
-export function getPreviewStoreBenefitSummary(
-  origin: string,
-  storeId: string,
-  request: PreviewCentralReadRequest,
-): Promise<CentralMemberBenefitSummary> {
-  readRequiredId(storeId, "storeId");
-  if (!origin.trim()) throw new BusinessApiError(503, "central_preview_unavailable", "중앙 Preview API 주소가 없습니다.");
-  return request<CentralMemberBenefitSummary>(
-    origin,
-    `/v1/business/stores/${encodeURIComponent(storeId)}/benefits`,
-  );
 }
 
 interface RequestOptions<T> {
@@ -130,26 +113,6 @@ function validateCouponInput(input: CreateCouponInput): void {
   if (![1, 5, 10, 15].includes(input.radiusKm)) throw new BusinessApiError(400, "invalid_coupon", "대상 반경은 1, 5, 10, 15km 중 하나여야 합니다.");
   if (![3, 4, 5].includes(input.distributionMultiplier)) throw new BusinessApiError(400, "invalid_coupon", "자동 발송 배수는 3, 4, 5 중 하나여야 합니다.");
   if (!Array.isArray(input.targetRegionCodes) || !input.targetRegionCodes.every((code) => typeof code === "string")) throw new BusinessApiError(400, "invalid_coupon", "대상 지역 코드가 유효하지 않습니다.");
-  if (input.targetMode === "store_radius") {
-    if (input.couponType !== "special" || input.radiusKm !== 5 || input.targetRegionCodes.length !== 0 || !isCouponStoreRadiusTarget(input, input.couponType)) {
-      throw new BusinessApiError(400, "invalid_coupon", "당일 특가 반경 타깃은 special, 반경 5km, null 지역 필드와 빈 코드만 허용됩니다.");
-    }
-  } else if (input.targetMode === "region") {
-    if (input.couponType === "special" || !isCouponRegionTarget(input)) throw new BusinessApiError(400, "invalid_coupon", "대상 지역 스코프와 코드 조합이 유효하지 않습니다.");
-    let target;
-    try {
-      target = normalizeCouponRegionTarget(input);
-    } catch {
-      throw new BusinessApiError(400, "invalid_coupon", "대상 지역 스코프와 코드 조합이 유효하지 않습니다.");
-    }
-    if (target.targetScope === "none") throw new BusinessApiError(400, "invalid_coupon", "지역 타깃 없음은 사업자 쿠폰 생성에 사용할 수 없습니다.");
-    const compatibilityCodes = couponRegionTargetToLegacyCodes(target);
-    if (compatibilityCodes.length !== input.targetRegionCodes.length || compatibilityCodes.some((code, index) => code !== input.targetRegionCodes[index])) {
-      throw new BusinessApiError(400, "invalid_coupon", "명시적 지역 타깃과 호환 대상 지역 코드가 일치하지 않습니다.");
-    }
-  } else {
-    throw new BusinessApiError(400, "invalid_coupon", "쿠폰 타깃 모드가 유효하지 않습니다.");
-  }
   if (input.gender !== undefined && !["all", "male", "female"].includes(input.gender)) throw new BusinessApiError(400, "invalid_coupon", "성별 대상 조건이 유효하지 않습니다.");
   if (input.ageBands !== undefined && (!Array.isArray(input.ageBands) || !input.ageBands.every((band) => typeof band === "string"))) throw new BusinessApiError(400, "invalid_coupon", "연령대 대상 조건이 유효하지 않습니다.");
   if (!Number.isFinite(Date.parse(input.startsAt)) || !Number.isFinite(Date.parse(input.endsAt)) || Date.parse(input.endsAt) <= Date.parse(input.startsAt)) {
